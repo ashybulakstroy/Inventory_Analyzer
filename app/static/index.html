@@ -1019,23 +1019,29 @@ function renderRevTable(revs){
       if(i===8&&diff>0.0005){ td.classList.add('diff-pos'); } else if(i===8&&diff<-0.0005){ td.classList.add('diff-neg'); }
 
       // Make revision number (column 1) a hyperlink
-
       if(i===1){
-
         td.replaceChildren();
-
         const a=document.createElement('a');
-
         a.href='/monitoring?revision='+encodeURIComponent(r.id);
-
         a.textContent=v??'';
-
         a.style.cssText='color:#175d87;text-decoration:none;font-weight:600';
-
         a.addEventListener('click',e=>e.stopPropagation());
-
         td.append(a);
+      }
 
+      // Non-zero discrepancy columns link to peresort filter view
+      if([6,7,8,9].includes(i)){
+        const num= i===6?parseNum(r.shortage): i===7?parseNum(r.extra): i===8?diff: parseNum(r.discrepancies);
+        const isNonZero= i===9 ? (parseNum(r.discrepancies)||0)>0 : (i===6||i===7 ? (parseNum(num)||0)>0 : Math.abs(num||0)>0.0005);
+        if(isNonZero){
+          td.replaceChildren();
+          const a=document.createElement('a');
+          a.href='/rev?revision='+encodeURIComponent(r.id)+'&diff=1';
+          a.textContent=v??'';
+          a.style.cssText='color:#175d87;text-decoration:none;font-weight:600';
+          a.addEventListener('click',e=>e.stopPropagation());
+          td.append(a);
+        }
       }
 
       tr.append(td);
