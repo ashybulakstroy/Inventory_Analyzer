@@ -928,7 +928,7 @@ function renderDashboard(revs,t){
 
   ];
 
-  for(const k of kpis){const c=document.createElement('div'); c.className='kpi'; const l=el('div',k.label); l.className='label'; const v=el('div',k.value); v.className='val'+(k.cls?' '+k.cls:''); c.append(l,v); if(k.sub){const s=el('div',k.sub); s.className='sub'; c.append(s);} kg.append(c);}
+  for(const k of kpis){const c=document.createElement('a'); c.className='kpi'; c.href='/monitoring'; c.style.textDecoration='none'; c.style.color='inherit'; c.style.display='block'; const l=el('div',k.label); l.className='label'; const v=el('div',k.value); v.className='val'+(k.cls?' '+k.cls:''); c.append(l,v); if(k.sub){const s=el('div',k.sub); s.className='sub'; c.append(s);} kg.append(c);}
 
   box.append(kg);
 
