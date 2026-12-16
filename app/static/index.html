@@ -934,9 +934,9 @@ function renderDashboard(revs,t){
 
   const cg=document.createElement('div'); cg.className='charts-grid';
 
-  const c1=document.createElement('div'); c1.className='chart-card'; c1.append(el('h3','Сумма товаров по ведомостям')); c1.append(renderRevBars([...revs].reverse()));
+  const c1=document.createElement('a'); c1.className='chart-card'; c1.href='/monitoring'; c1.style.textDecoration='none'; c1.style.color='inherit'; c1.style.display='block'; c1.append(el('h3','Сумма товаров по ведомостям')); c1.append(renderRevBars([...revs].reverse()));
 
-  const c1q=document.createElement('div'); c1q.className='chart-card'; c1q.append(el('h3','Кол-во проверенных товаров по ведомостям')); c1q.append(renderRevBars([...revs].reverse(),'qty',formatQty,'Нет проверенных товаров'));
+  const c1q=document.createElement('a'); c1q.className='chart-card'; c1q.href='/monitoring'; c1q.style.textDecoration='none'; c1q.style.color='inherit'; c1q.style.display='block'; c1q.append(el('h3','Кол-во проверенных товаров по ведомостям')); c1q.append(renderRevBars([...revs].reverse(),'qty',formatQty,'Нет проверенных товаров'));
 
   const c2=document.createElement('div'); c2.className='chart-card'; c2.append(el('h3','Потери и излишки по ведомостям')); c2.append(renderDiscrepancyBars(revs));
 
