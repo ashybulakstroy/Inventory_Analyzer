@@ -1,4 +1,5 @@
 import json
+from urllib.parse import quote
 from decimal import Decimal
 from fastapi import APIRouter
 from app.core import validate,summary,analyze
@@ -138,6 +139,131 @@ def product_verify(q:str=''):
             if (p.get('barcode') or '') not in barcodes: barcodes.append(p.get('barcode') or '')
         conflicts.append({'ids':[p['id'] for p in gr],'names':names,'skus':skus,'barcodes':barcodes})
     return {'query':query,'groups':groups,'catalog':catalog_matches,'catalog_conflicts':conflicts}
+
+@router.get('/shortages')
+def analytics_shortages():
+    """Return all shortage positions across revisions (diff < 0), with revision details."""
+    items = []
+    with db() as c:
+        revisions = c.execute('SELECT * FROM revisions ORDER BY date DESC,id DESC').fetchall()
+        for rev in revisions:
+            try:
+                rows = validate(json.loads(rev['rows'] or '[]'))
+            except Exception:
+                rows = []
+            for r in rows:
+                try:
+                    diff = float(r.get('diff', 0) or 0)
+                except Exception:
+                    diff = 0.0
+                amount = r.get('amount', 0)
+                try:
+                    amt = float(amount)
+                except Exception:
+                    amt = 0.0
+                if diff >= 0 and amt >= 0:
+                    continue
+                if diff == 0 and amt == 0:
+                    continue
+                items.append({
+                    'revision_id': rev['id'],
+                    'number': rev['number'],
+                    'date': rev['date'],
+                    'warehouse': rev['warehouse'],
+                    'group': rev['group_name'],
+                    'row_no': r.get('row_no', ''),
+                    'name': r.get('name', ''),
+                    'sku': r.get('sku', ''),
+                    'actual': r.get('actual', ''),
+                    'book': r.get('book', ''),
+                    'diff': r.get('diff', ''),
+                    'price': r.get('price', ''),
+                    'amount': r.get('amount', ''),
+                    'link': f'/monitoring?revision={rev["id"]}',
+                })
+    return {'items': items, 'total': len(items)}
+
+@router.get('/extras')
+def analytics_extras():
+    """Return all extra positions across revisions (diff > 0), with revision details."""
+    items = []
+    with db() as c:
+        revisions = c.execute('SELECT * FROM revisions ORDER BY date DESC,id DESC').fetchall()
+        for rev in revisions:
+            try:
+                rows = validate(json.loads(rev['rows'] or '[]'))
+            except Exception:
+                rows = []
+            for r in rows:
+                try:
+                    diff = float(r.get('diff', 0) or 0)
+                except Exception:
+                    diff = 0.0
+                amount = r.get('amount', 0)
+                try:
+                    amt = float(amount)
+                except Exception:
+                    amt = 0.0
+                if diff <= 0 and amt <= 0:
+                    continue
+                if diff == 0 and amt == 0:
+                    continue
+                items.append({
+                    'revision_id': rev['id'],
+                    'number': rev['number'],
+                    'date': rev['date'],
+                    'warehouse': rev['warehouse'],
+                    'group': rev['group_name'],
+                    'row_no': r.get('row_no', ''),
+                    'name': r.get('name', ''),
+                    'sku': r.get('sku', ''),
+                    'actual': r.get('actual', ''),
+                    'book': r.get('book', ''),
+                    'diff': r.get('diff', ''),
+                    'price': r.get('price', ''),
+                    'amount': r.get('amount', ''),
+                    'link': f'/rev?revision={rev["id"]}&name={quote(r.get("name", ""))}',
+                })
+    return {'items': items, 'total': len(items)}
+
+@router.get('/overstocks')
+def analytics_overstocks():
+    """Return all rows from all revisions where the discrepancy (diff) is non-zero."""
+    items = []
+    with db() as c:
+        revisions = c.execute('SELECT * FROM revisions ORDER BY date DESC,id DESC').fetchall()
+        for rev in revisions:
+            try:
+                rows = validate(json.loads(rev['rows'] or '[]'))
+            except Exception:
+                rows = []
+            if not rows:
+                continue
+            for r in rows:
+                try:
+                    diff = float(r.get('diff', 0) or 0)
+                except (TypeError, ValueError):
+                    diff = 0
+                if diff == 0:
+                    continue
+                items.append({
+                    'revision_id': rev['id'],
+                    'number': rev['number'],
+                    'date': rev['date'],
+                    'warehouse': rev['warehouse'],
+                    'group': rev['group_name'],
+                    'name': r.get('name', ''),
+                    'sku': r.get('sku', ''),
+                    'price': r.get('price', ''),
+                    'book': r.get('book', ''),
+                    'fact': r.get('fact', ''),
+                    'diff': r.get('diff', ''),
+                    'price': r.get('price', ''),
+                    'amount': r.get('amount', ''),
+                    'row_no': r.get('row_no', ''),
+                    'link': f'/rev?revision={rev["id"]}&diff=1',
+                })
+    return {'items': items, 'total': len(items)}
 
 @router.get('/interesting')
 def analytics_interesting():

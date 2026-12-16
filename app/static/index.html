@@ -78,7 +78,7 @@
 
 </style>
 
-<header><h1>Inventory Analyzer · 40</h1>
+<header><h1><a href="/" style="color:inherit;text-decoration:none">Inventory Analyzer · 40</a></h1>
 
 <nav>
 
@@ -140,6 +140,8 @@
 
 </div>
 
+
+
 </section>
 
 <section data-page="/monitoring"><h2>Ведомости (ревизии)</h2>
@@ -162,7 +164,21 @@
 
 <div style="overflow:auto"><table><thead><tr><th>Дата</th><th>Склад</th><th>Товар</th><th>Артикул</th><th>Факт</th><th>Учёт</th><th>Расх.</th><th>Сумма ₸</th></tr></thead><tbody id="rows"></tbody></table></div>
 
-<h3>Кандидаты пересорта</h3><div id="pairs"></div></section>
+<h3>Кандидаты пересорта</h3><div id="pairs"></div>
+
+</section>
+
+<section data-page="/analytics" class="analytics-section"><h2>Аналитика: недостача</h2>
+
+<div id="shortagesAnalytics"></div></section>
+
+<section data-page="/analytics" class="analytics-section"><h2>Аналитика: пересорт</h2>
+
+<div id="overstocksAnalytics"></div></section>
+
+<section data-page="/analytics" class="analytics-section"><h2>Аналитика: излишки</h2>
+
+<div id="extrasAnalytics"></div></section>
 
 <section data-page="/import"><h2>Импорт и проверка документа</h2>
 
@@ -188,7 +204,7 @@
 
 <div id="importResult"></div></section>
 
-<section data-page="/analytics"><h2>Верификация товаров</h2>
+<section data-page="/analytics" class="analytics-section"><h2>Верификация товаров</h2>
 
 <p class="muted">Поиск товара в ревизиях по названию, артикулу или штрихкоду. Показывает, расходятся ли реквизиты у одного товара, и проверяет конфликты в справочнике.</p>
 
@@ -792,7 +808,7 @@ function parseDocument(blocks, allowIncomplete=false){
 
 }
 
-async function refresh(){const revEl=$('rev'); const rowsEl=$('rows'); if(!rowsEl) return; let p=new URLSearchParams({q:$('q').value,warehouse:$('wh').value}); if(revEl && revEl.value) p.set('revision_id',revEl.value); const d=await api('/api/analytics/summary?'+p); cards('stats',d.summary); const k=$('kind').value, rs=k==='repeat'?d.repeat:k==='suspect'?d.suspect:d.rows.filter(r=>k==='all'||(k==='short'?+r.diff<0:+r.diff>0)); rowsEl.replaceChildren(); for(const r of rs){const tr=el('tr',''); for(const key of ['date','warehouse','name','sku','actual','book','diff','amount']){const td=el('td',r[key]??''); if(['diff','amount'].includes(key)) td.className=+r[key]<0?'neg':'pos'; tr.append(td);} rowsEl.append(tr);} $('pairs').replaceChildren(...(d.pairs||[]).map(p=>el('p',p.short+' ↔ '+p.extra+' · '+p.quantity+' · требует проверки'))); }
+async function refresh(){const revEl=$('rev'); const rowsEl=$('rows'); if(!rowsEl) return; let qv=new URLSearchParams(location.search).get('q'); if(!qv) qv=$('q').value; if(!qv){ try{ qv=sessionStorage.getItem('filterQ'); }catch(e){} } if(qv){ const qEl=$('q'); if(qEl) qEl.value=qv; } let p=new URLSearchParams({q:qv||'',warehouse:$('wh').value}); if(revEl && revEl.value) p.set('revision_id',revEl.value); const d=await api('/api/analytics/summary?'+p); cards('stats',d.summary); const k=$('kind').value, rs=k==='repeat'?d.repeat:k==='suspect'?d.suspect:d.rows.filter(r=>k==='all'||(k==='short'?+r.diff<0:+r.diff>0)); rowsEl.replaceChildren(); for(const r of rs){const tr=el('tr',''); for(const key of ['date','warehouse','name','sku','actual','book','diff','amount']){const td=el('td',r[key]??''); if(['diff','amount'].includes(key)) td.className=+r[key]<0?'neg':'pos'; tr.append(td);} rowsEl.append(tr);} $('pairs').replaceChildren(...(d.pairs||[]).map(p=>el('p',p.short+' ↔ '+p.extra+' · '+p.quantity+' · требует проверки'))); }
 
 function fmtMoney(v){const n=parseNum(v); return isFinite(n)?formatPrice(n)+' ₸':(v??'');}
 
@@ -880,7 +896,7 @@ function renderDiscrepancyBars(revs){
 
     const sh=parseNum(r.shortage)||0, ex=parseNum(r.extra)||0; if(sh<=0&&ex<=0) continue;
 
-    const row=document.createElement('div'); row.className='hbar-row'; row.title=(r.warehouse||'')+' '+ (r.group||'');
+    const row=document.createElement('div'); row.className='hbar-row'; row.style.cursor='pointer'; row.title=(r.warehouse||'')+' '+ (r.group||''); row.addEventListener('click',()=>{ window.location.href='/rev?revision='+encodeURIComponent(r.id); });
 
     const label=el('div',(r.date||'').slice(5)+' №'+(r.number||'')); label.className='hbar-label';
 
@@ -928,7 +944,7 @@ function renderDashboard(revs,t){
 
   ];
 
-  kpis.forEach((k,i)=>{const c=document.createElement(i<2?'a':'div'); if(i<2){c.href='/monitoring'; c.style.textDecoration='none'; c.style.color='inherit'; c.style.display='block';} c.className='kpi'; const l=el('div',k.label); l.className='label'; const v=el('div',k.value); v.className='val'+(k.cls?' '+k.cls:''); c.append(l,v); if(k.sub){const s=el('div',k.sub); s.className='sub'; c.append(s);} kg.append(c);});
+  kpis.forEach((k,i)=>{const clickable=i<2||i===2||i===3; const c=document.createElement(clickable?'a':'div'); if(clickable){ c.href=i===2?'/analytics#shortagesAnalytics':(i===3?'/analytics#extrasAnalytics':'/monitoring'); c.style.textDecoration='none'; c.style.color='inherit'; c.style.display='block'; } c.className='kpi'; const l=el('div',k.label); l.className='label'; const v=el('div',k.value); v.className='val'+(k.cls?' '+k.cls:''); c.append(l,v); if(k.sub){const s=el('div',k.sub); s.className='sub'; c.append(s);} kg.append(c);});
 
   box.append(kg);
 
@@ -940,7 +956,7 @@ function renderDashboard(revs,t){
 
   const c2=document.createElement('div'); c2.className='chart-card'; c2.append(el('h3','Потери и излишки по ведомостям')); c2.append(renderDiscrepancyBars(revs));
 
-  const c3=document.createElement('div'); c3.className='chart-card'; c3.append(el('h3','Структура суммы товаров'));
+  const c3=document.createElement('a'); c3.className='chart-card'; c3.href='/analytics#overstocksAnalytics'; c3.style.textDecoration='none'; c3.style.color='inherit'; c3.style.display='block'; c3.append(el('h3','Структура суммы товаров'));
 
   const goods=parseNum(t.goods_sum)||0, short=parseNum(t.shortage)||0, extra=parseNum(t.extra)||0;
 
@@ -974,6 +990,153 @@ function renderRecentRevs(revs){
 
   box.append(title,list);
 
+}
+
+async function loadLossAnalytics(targetId){
+  const box=$(targetId||'lossAnalytics'); if(!box) return;
+  box.textContent='Загрузка…';
+  try{
+    const d=await api('/api/analytics/shortages');
+    const items=d.items||[];
+    box.replaceChildren();
+    if(!items.length){ box.append(el('p','Недостач нет.')); return; }
+    const tbl=document.createElement('table'); tbl.className='rev-table';
+    const thead=document.createElement('thead'); const trh=document.createElement('tr');
+    for(const h of ['Дата','№','Склад','Группа','Товар','Расх.','Сумма ₸']) trh.append(el('th',h));
+    thead.append(trh); tbl.append(thead);
+    const tb=document.createElement('tbody');
+    for(const r of items){
+      const tr=document.createElement('tr');
+      tr.style.cursor='pointer';
+      const diff=r.diff??'';
+      const amt=r.amount??'';
+      const cells=[r.date,r.number,r.warehouse,r.group,r.name,diff,amt];
+      cells.forEach((v,i)=>{
+        const td=el('td','');
+        if(i===4){
+          const a=document.createElement('a');
+          a.href='/rev?revision='+encodeURIComponent(r.revision_id)+'&name='+encodeURIComponent(r.name||'');
+          a.textContent=v??'';
+          a.style.cssText='color:#175d87;text-decoration:none;font-weight:600';
+          a.addEventListener('click',e=>{ e.stopPropagation(); try{ sessionStorage.setItem('filterQ', r.name||''); }catch(err){} });
+          td.append(a);
+        } else {
+          td.textContent=v??'';
+        }
+        if(i>=5) td.className='num';
+        if(i===5 && (parseFloat(diff)||0)<0) td.classList.add('neg');
+        if(i===6 && (parseFloat(amt)||0)<0) td.classList.add('neg');
+        tr.append(td);
+      });
+      tr.addEventListener('click',()=>{ window.location.href='/monitoring?revision='+encodeURIComponent(r.revision_id); });
+      // make revision number a link
+      const numCell=tr.children[1];
+      numCell.replaceChildren();
+      const a=document.createElement('a');
+      a.href='/monitoring?revision='+encodeURIComponent(r.revision_id);
+      a.textContent=r.number??'';
+      a.style.cssText='color:#175d87;text-decoration:none;font-weight:600';
+      a.addEventListener('click',e=>e.stopPropagation());
+      numCell.append(a);
+      tb.append(tr);
+    }
+    tbl.append(tb); box.append(tbl);
+  }catch(e){ box.textContent='Ошибка: '+e.message; }
+}
+
+async function loadOverstocks(){
+  const box=$('overstocksAnalytics'); if(!box) return;
+  box.textContent='Загрузка…';
+  try{
+    const d=await api('/api/analytics/overstocks');
+    const items=d.items||[];
+    box.replaceChildren();
+    if(!items.length){ box.append(el('p','Пересортов нет.')); return; }
+    const tbl=document.createElement('table'); tbl.className='rev-table';
+    const thead=document.createElement('thead'); const trh=document.createElement('tr');
+    for(const h of ['Дата','№','Склад','Группа','Товар','Расх.','Сумма ₸']) trh.append(el('th',h));
+    thead.append(trh); tbl.append(thead);
+    const tb=document.createElement('tbody');
+    for(const r of items){
+      const tr=document.createElement('tr');
+      tr.style.cursor='pointer';
+      const cells=[r.date,r.number,r.warehouse,r.group,r.name,r.diff,r.amount];
+      cells.forEach((v,i)=>{
+        const td=el('td',v??'');
+        if(i===6) td.textContent=formatPrice(v);
+        if(i>=4) td.className='num';
+        if(i===6){ const n=parseFloat(v)||0; if(n<0) td.style.background='#fde2e2'; else if(n>0) td.style.background='#d4f4e2'; }
+        tr.append(td);
+      });
+      tr.addEventListener('click',()=>{ window.location.href=r.link; });
+      const numCell=tr.children[1];
+      numCell.replaceChildren();
+      const a=document.createElement('a');
+      a.href='/rev?revision='+encodeURIComponent(r.revision_id);
+      a.textContent=r.number??'';
+      a.style.cssText='color:#175d87;text-decoration:none;font-weight:600';
+      a.addEventListener('click',e=>e.stopPropagation());
+      numCell.append(a);
+      const nameCell=tr.children[4];
+      nameCell.replaceChildren();
+      const an=document.createElement('a');
+      an.href=r.link; an.textContent=r.name??''; an.style.cssText='color:#175d87;text-decoration:none;font-weight:600'; an.addEventListener('click',e=>e.stopPropagation());
+      nameCell.append(an);
+      tb.append(tr);
+    }
+    tbl.append(tb); box.append(tbl);
+  }catch(e){ box.textContent='Ошибка: '+e.message; }
+}
+
+async function loadExtras(){
+  const box=$('extrasAnalytics'); if(!box) return;
+  box.textContent='Загрузка…';
+  try{
+    const d=await api('/api/analytics/extras');
+    const items=d.items||[];
+    box.replaceChildren();
+    if(!items.length){ box.append(el('p','Излишков нет.')); return; }
+    const tbl=document.createElement('table'); tbl.className='rev-table';
+    const thead=document.createElement('thead'); const trh=document.createElement('tr');
+    for(const h of ['Дата','№','Склад','Группа','Товар','Расх.','Сумма ₸']) trh.append(el('th',h));
+    thead.append(trh); tbl.append(thead);
+    const tb=document.createElement('tbody');
+    for(const r of items){
+      const tr=document.createElement('tr');
+      tr.style.cursor='pointer';
+      const diff=r.diff??'';
+      const amt=r.amount??'';
+      const cells=[r.date,r.number,r.warehouse,r.group,r.name,diff,amt];
+      cells.forEach((v,i)=>{
+        const td=el('td','');
+        if(i===4){
+          const a=document.createElement('a');
+          a.href='/rev?revision='+encodeURIComponent(r.revision_id)+'&name='+encodeURIComponent(r.name||'');
+          a.textContent=v??'';
+          a.style.cssText='color:#175d87;text-decoration:none;font-weight:600';
+          a.addEventListener('click',e=>{ e.stopPropagation(); try{ sessionStorage.setItem('filterQ', r.name||''); }catch(err){} });
+          td.append(a);
+        } else {
+          td.textContent=v??'';
+        }
+        if(i===6) td.textContent=formatPrice(amt);
+        if(i>=5) td.className='num';
+        if(i===6){ const n=parseFloat(amt)||0; if(n<0) td.style.background='#fde2e2'; else if(n>0) td.style.background='#d4f4e2'; }
+        tr.append(td);
+      });
+      tr.addEventListener('click',()=>{ window.location.href='/rev?revision='+encodeURIComponent(r.revision_id); });
+      const numCell=tr.children[1];
+      numCell.replaceChildren();
+      const a=document.createElement('a');
+      a.href='/rev?revision='+encodeURIComponent(r.revision_id);
+      a.textContent=r.number??'';
+      a.style.cssText='color:#175d87;text-decoration:none;font-weight:600';
+      a.addEventListener('click',e=>e.stopPropagation());
+      numCell.append(a);
+      tb.append(tr);
+    }
+    tbl.append(tb); box.append(tbl);
+  }catch(e){ box.textContent='Ошибка: '+e.message; }
 }
 
 function renderRevTable(revs){
@@ -1222,7 +1385,22 @@ function initBlockDefaults(){
 
 }
 
-async function init(){const rev=await api('/api/web/revisions'); const revEl=$('rev'); if(revEl) revEl.replaceChildren(new Option('Все ревизии',''),...rev.map(r=>new Option(r.date+' №'+r.number+' '+r.warehouse+' '+r.group_name,r.id))); const want=new URLSearchParams(location.search).get('revision'); if(revEl && rev.length){ if(want && rev.some(r=>String(r.id)===want)) revEl.value=want; else if(page==='/rev') revEl.value=String(rev[0].id); } if(rev.length){ const firstId=rev.some(r=>String(r.id)===want)?parseInt(want,10):(page==='/rev'&&revEl?parseInt(revEl.value,10):rev[0].id); const d=await api('/api/analytics/summary?revision_id='+firstId); cards('latest',d.summary); } else { const n=$('latest'); if(n) n.textContent='Нет подтверждённых ревизий'; } const imgs=await api('/api/web/images'); const src=$('source'); if(src){ src.replaceChildren(...imgs.map(n=>new Option(n,n))); src.onchange=()=>{ if(src.value) $('preview').src='/api/web/image/'+encodeURIComponent(src.value); }; if(imgs.length){ $('preview').src='/api/web/image/'+encodeURIComponent(imgs[0]); } } if($('rows') && (page==='/monitoring'||page==='/analytics')) await refresh(); if((page==='/'||page==='/monitoring'||page==='/analytics') && ($('dashSummary')||$('revTable'))) { try{ await loadDashboard(); }catch(e){ console.error('loadDashboard error:',e); const b=$('revTable'); if(b) b.textContent='Ошибка: '+e.message; } } initCollapsible(); initBlockDefaults(); }
+function applyAnalyticsFilter(){
+  if(page!=='/analytics') return;
+  const hash=(location.hash||'').replace(/^#/,'');
+  const sections=document.querySelectorAll('section.analytics-section');
+  if(!hash){ sections.forEach(s=>{s.style.display='';}); return; }
+  sections.forEach(s=>{
+    const target=document.getElementById(hash);
+    const show=target && s.contains(target);
+    s.style.display=show?'':'none';
+  });
+}
+window.addEventListener('hashchange',applyAnalyticsFilter);
+
+async function init(){const rev=await api('/api/web/revisions'); const revEl=$('rev'); if(revEl) revEl.replaceChildren(new Option('Все ревизии',''),...rev.map(r=>new Option(r.date+' №'+r.number+' '+r.warehouse+' '+r.group_name,r.id))); const want=new URLSearchParams(location.search).get('revision'); if(revEl && rev.length){ if(want && rev.some(r=>String(r.id)===want)) revEl.value=want; else if(page==='/rev') revEl.value=String(rev[0].id); }
+const qParam=new URLSearchParams(location.search).get('q'); let qVal=qParam; if(!qVal){ try{ qVal=sessionStorage.getItem('filterQ'); }catch(e){} } if(qVal){ const qEl=$('q'); if(qEl) qEl.value=qVal; try{ sessionStorage.removeItem('filterQ'); }catch(e){} } if(rev.length){ const firstId=rev.some(r=>String(r.id)===want)?parseInt(want,10):(page==='/rev'&&revEl?parseInt(revEl.value,10):rev[0].id); const d=await api('/api/analytics/summary?revision_id='+firstId); cards('latest',d.summary); } else { const n=$('latest'); if(n) n.textContent='Нет подтверждённых ревизий'; } const imgs=await api('/api/web/images'); const src=$('source'); if(src){ src.replaceChildren(...imgs.map(n=>new Option(n,n))); src.onchange=()=>{ if(src.value) $('preview').src='/api/web/image/'+encodeURIComponent(src.value); }; if(imgs.length){ $('preview').src='/api/web/image/'+encodeURIComponent(imgs[0]); } } if($('rows') && (page==='/monitoring'||page==='/analytics')) await refresh(); if((page==='/'||page==='/monitoring'||page==='/analytics') && ($('dashSummary')||$('revTable'))) { try{ await loadDashboard(); }catch(e){ console.error('loadDashboard error:',e); const b=$('revTable'); if(b) b.textContent='Ошибка: '+e.message; } }
+if(page==='/analytics') { try{ await loadLossAnalytics('shortagesAnalytics'); }catch(e){ console.error('loadLossAnalytics error:',e); } try{ await loadOverstocks(); }catch(e){ console.error('loadOverstocks error:',e); } try{ await loadExtras(); }catch(e){ console.error('loadExtras error:',e); } applyAnalyticsFilter(); } initCollapsible(); initBlockDefaults(); }
 
 async function verifyProducts(auto=false){
 
@@ -1344,13 +1522,17 @@ async function renderRevPage(){
 
   const extraFilter=new URLSearchParams(location.search).get('extra');
 
-  const filterNames=new Set([shortFilter,extraFilter].filter(Boolean));
+  const nameFilter=new URLSearchParams(location.search).get('name');
+
+  const filterNames=new Set([shortFilter,extraFilter,nameFilter].filter(Boolean));
 
   const diffFilter=new URLSearchParams(location.search).get('diff');
 
   const filteredMode=filterNames.size>0 || diffFilter==='1';
 
   const filterByDiff=diffFilter==='1' && filterNames.size===0;
+
+  const filterByName=nameFilter && filterNames.size===1;
 
   try{
 
@@ -1370,7 +1552,8 @@ async function renderRevPage(){
 
   if(filteredMode){
 
-    const note=el('p', (filterByDiff?'Показаны только товары с расхождением':'Показаны только товары, участвующие в пересорте')+' ('+displayRows.length+' из '+d.rows.length+').');
+    const noteText=filterByName?('Показаны только товар «'+nameFilter+'»'):(filterByDiff?'Показаны только товары с расхождением':'Показаны только товары, участвующие в пересорте');
+    const note=el('p', noteText+' ('+displayRows.length+' из '+d.rows.length+').');
 
     note.className='muted';
 
