@@ -156,14 +156,18 @@ def analytics_interesting():
             # Check for overstock candidates (pairs from analyze)
             analysis = analyze(rows)
             for pair in analysis.get('pairs', []):
+                from urllib.parse import quote
+                short_name = pair.get('short', '')
+                extra_name = pair.get('extra', '')
                 events.append({
                     'type': 'overstock',
                     'revision_id': rev['id'],
                     'date': rev['date'],
                     'warehouse': rev['warehouse'],
-                    'item_name': pair.get('short', ''),
+                    'item_name': short_name,
+                    'extra_name': extra_name,
                     'overstock_amount': pair.get('quantity', ''),
-                    'link': f'/monitoring?revision={rev["id"]}',
+                    'link': f'/rev?revision={rev["id"]}&short={quote(short_name)}&extra={quote(extra_name)}',
                 })
             # Compute revision totals
             goods = sum((r['actual']*r['price'] for r in rows), Decimal(0))

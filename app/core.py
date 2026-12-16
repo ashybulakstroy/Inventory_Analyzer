@@ -28,5 +28,5 @@ def analyze(rows):
         for b in rows:
             if b['diff']<=0 or a['revision_id']!=b['revision_id'] or a['sku']==b['sku']: continue
             if a['group'] and a['group']==b['group'] and -a['diff']==b['diff']:
-                pairs.append({'short':a['name'],'extra':b['name'],'revision_id':a['revision_id'],'quantity':str(b['diff']),'status':'candidate'})
+                pairs.append({'short':a['name'],'extra':b['name'],'revision_id':a['revision_id'],'quantity':str(b['diff']),'status':'candidate','short_row':a.get('row_no',''),'extra_row':b.get('row_no','')})
     return {'repeat':[r for r in rows if r['sku'] and counts[r['warehouse'],r['sku']]>=2 and r['diff']], 'suspect':[r for r in rows if r['diff'] and (not r['sku'] or r['book']<0 or r['price']==0)],'pairs':pairs}

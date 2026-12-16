@@ -1326,7 +1326,7 @@ async function renderRevPage(){
 
   const box=$('revPage'); if(!box) return; box.replaceChildren();
 
-  const want=new URLSearchParams(location.search).get('revision');
+    const want=new URLSearchParams(location.search).get('revision');
 
   let id=want?parseInt(want,10):null;
 
@@ -1334,21 +1334,39 @@ async function renderRevPage(){
 
   if(!id){ box.append(el('p','Не выбрана ревизия.')); return; }
 
+  const shortFilter=new URLSearchParams(location.search).get('short');
+
+  const extraFilter=new URLSearchParams(location.search).get('extra');
+
+  const filterNames=new Set([shortFilter,extraFilter].filter(Boolean));
+
+  const filteredMode=filterNames.size>0;
+
   try{
 
-    
+  const d=await api('/api/analytics/summary?revision_id='+id);
 
-    const d=await api('/api/analytics/summary?revision_id='+id);
+  console.log('renderRevPage api ok, rows='+d.rows.length);
 
-    console.log('renderRevPage api ok, rows='+d.rows.length);
+  const title=el('h3','Ревизия №'+(d.rows[0]?.revision_id||id));
 
-    const title=el('h3','Ревизия №'+(d.rows[0]?.revision_id||id));
+  const info=el('div', 'Дата: '+(d.rows[0]?.date||'')+' · Склад: '+(d.rows[0]?.warehouse||'')+' · Группа: '+(d.rows[0]?.group||''));
 
-    const info=el('div', 'Дата: '+(d.rows[0]?.date||'')+' · Склад: '+(d.rows[0]?.warehouse||'')+' · Группа: '+(d.rows[0]?.group||''));
+  info.className='muted';
 
-    info.className='muted';
+  box.append(title,info);
 
-    box.append(title,info);
+  const displayRows=filteredMode?d.rows.filter(r=>filterNames.has(r.name)):d.rows;
+
+  if(filteredMode){
+
+    const note=el('p','Показаны только товары, участвующие в пересорте ('+displayRows.length+' из '+d.rows.length+').');
+
+    note.className='muted';
+
+    box.append(note);
+
+  }
 
     const tbl=document.createElement('table'); tbl.style.width='100%';
 
@@ -1360,7 +1378,7 @@ async function renderRevPage(){
 
     const tb=document.createElement('tbody');
 
-    for(const r of d.rows){
+    for(const r of displayRows){
 
       if(!r) continue;
 
@@ -1398,9 +1416,23 @@ async function renderRevPage(){
 
     const s=d.summary||{};
 
+    let cardShortage=s.shortage??'0'; let cardExtra=s.extra??'0'; let cardPositions=s.positions??0; let cardDiscr=s.discrepancies??0;
+
+    if(filteredMode){
+
+      cardShortage=String(displayRows.reduce((acc,r)=>acc+(+r.amount<0?-+r.amount:0),0));
+
+      cardExtra=String(displayRows.reduce((acc,r)=>acc+(+r.amount>0?+r.amount:0),0));
+
+      cardPositions=displayRows.length;
+
+      cardDiscr=displayRows.filter(r=>r.diff!=0).length;
+
+    }
+
     const cardsWrap=el('div',''); cardsWrap.className='cards';
 
-    for(const [k,v] of Object.entries({Недостача:(s.shortage??'0')+' ₸',Излишки:(s.extra??'0')+' ₸',Позиций:String(s.positions??0),Расхождений:String(s.discrepancies??0)})){
+    for(const [k,v] of Object.entries({Недостача:cardShortage+' ₸',Излишки:cardExtra+' ₸',Позиций:String(cardPositions),Расхождений:String(cardDiscr)})){
 
       const x=el('div',k); const b=el('strong',String(v)); x.appendChild(b); cardsWrap.appendChild(x);
 
