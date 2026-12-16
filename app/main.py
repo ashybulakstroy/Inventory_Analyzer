@@ -32,5 +32,8 @@ def monitoring_page(): return page()
 @app.get('/analytics')
 def analytics_page(): return page()
 
+@app.get('/rev')
+def rev_page(): return page()
+
 @app.get('/reporting')
 def reporting_page(): return page()
