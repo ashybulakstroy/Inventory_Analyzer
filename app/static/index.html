@@ -1340,7 +1340,11 @@ async function renderRevPage(){
 
   const filterNames=new Set([shortFilter,extraFilter].filter(Boolean));
 
-  const filteredMode=filterNames.size>0;
+  const diffFilter=new URLSearchParams(location.search).get('diff');
+
+  const filteredMode=filterNames.size>0 || diffFilter==='1';
+
+  const filterByDiff=diffFilter==='1' && filterNames.size===0;
 
   try{
 
@@ -1356,11 +1360,11 @@ async function renderRevPage(){
 
   box.append(title,info);
 
-  const displayRows=filteredMode?d.rows.filter(r=>filterNames.has(r.name)):d.rows;
+  const displayRows=filteredMode?(filterByDiff?d.rows.filter(r=>+r.diff!==0):d.rows.filter(r=>filterNames.has(r.name))):d.rows;
 
   if(filteredMode){
 
-    const note=el('p','Показаны только товары, участвующие в пересорте ('+displayRows.length+' из '+d.rows.length+').');
+    const note=el('p', (filterByDiff?'Показаны только товары с расхождением':'Показаны только товары, участвующие в пересорте')+' ('+displayRows.length+' из '+d.rows.length+').');
 
     note.className='muted';
 

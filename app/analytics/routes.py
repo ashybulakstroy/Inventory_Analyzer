@@ -167,7 +167,7 @@ def analytics_interesting():
                     'item_name': short_name,
                     'extra_name': extra_name,
                     'overstock_amount': pair.get('quantity', ''),
-                    'link': f'/rev?revision={rev["id"]}&short={quote(short_name)}&extra={quote(extra_name)}',
+                    'link': f'/rev?revision={rev["id"]}&diff=1',
                 })
             # Compute revision totals
             goods = sum((r['actual']*r['price'] for r in rows), Decimal(0))
