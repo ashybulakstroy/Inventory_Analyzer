@@ -236,7 +236,7 @@ if(typeof Element!=='undefined' && !Element.prototype.append){ Element.prototype
 
 // Polyfill for fetch (old Edge)
 
-(function(){var hasNativeFetch=function(){try{return window.fetch&&!window.fetch.toString().includes('[native code]')}catch(e){return false}}();if(!hasNativeFetch){var olderFetch=function(url,options){return new Promise(function(resolve,reject){options=options||{};var xhr=new XMLHttpRequest();xhr.open(options.method||'GET',url,true);if(options.headers){for(var k in options.headers){if(Object.prototype.hasOwnProperty.call(options.headers,k)){xhr.setRequestHeader(k,options.headers[k]);}}}xhr.onload=function(){resolve({status:xhr.status,statusText:xhr.statusText,ok:xhr.status>=200&&xhr.status<300,headers:{},text:function(){return xhr.responseText}});};xhr.onerror=function(){reject(new Error('Network error'));};xhr.send(options.body||null);});};window.fetch=olderFetch;}})();
+(function(){var hasNativeFetch=function(){try{return !!window.fetch && window.fetch.toString().includes('[native code]')}catch(e){return false}}();if(!hasNativeFetch){var olderFetch=function(url,options){return new Promise(function(resolve,reject){options=options||{};var xhr=new XMLHttpRequest();xhr.open(options.method||'GET',url,true);if(options.headers){for(var k in options.headers){if(Object.prototype.hasOwnProperty.call(options.headers,k)){xhr.setRequestHeader(k,options.headers[k]);}}}xhr.onload=function(){resolve({status:xhr.status,statusText:xhr.statusText,ok:xhr.status>=200&&xhr.status<300,headers:{},text:function(){return xhr.responseText}});};xhr.onerror=function(){reject(new Error('Network error'));};xhr.send(options.body||null);});};window.fetch=olderFetch;}})();
 
 // Polyfill for URLSearchParams (old Edge)
 
@@ -322,7 +322,7 @@ function parseOcrToRows(blocks){
 
   const mDate=all.match(/(\d{2})\.(\d{2})\.(\d{4})/); if(mDate) meta.date=`${mDate[3]}-${mDate[2]}-${mDate[1]}`;
 
-  const mWh=all.match(/(?:^|\n)Склад\s*[:\-]\s*([^\n]+)/i); if(mWh) meta.warehouse=mWh[1].replace(/Страница.*/i,'').trim();
+  const mWh=all.match(/(?:^|\n)Склад\s*[:\-]?\s*([А-ЯA-Z][^\n]*)/i); if(mWh) meta.warehouse=mWh[1].replace(/Страница.*/i,'').trim();
 
   if(!meta.warehouse){
 
@@ -339,6 +339,11 @@ function parseOcrToRows(blocks){
   const gCand=items.filter(i=>/этаж|группа|отдел/i.test(i.text) && !/склад/i.test(i.text)).sort((a,b)=>a.y-b.y)[0];
 
   if(gCand) meta.group=gCand.text.trim();
+  if(!meta.group){
+    const hdr=items.find(i=>i.text.toLowerCase()==='товар'); const hy=hdr?hdr.y:170;
+    const lc=items.filter(i=>i.x<220 && i.y>50 && i.y<hy-5 && !/^(отчет|ведомост|напечатано|дата|склад|товар)/i.test(i.text) && !/^\d{2}\.\d{2}\.\d{4}$/.test(i.text) && !/^\d{2}:\d{2}(?::\d{2})?$/.test(i.text)).sort((a,b)=>a.y-b.y)[0];
+    if(lc) meta.group=lc.text.trim();
+  }
 
   const norm=s=>String(s||'').replace(/[\s\u00A0]/g,'').replace(',','.');
 
@@ -480,7 +485,10 @@ function parseOcrToRows(blocks){
 
     }
 
-    cols={name:fx('товар')??header.x, sku:fx('артик'), barcode:barcodeX, actual:actualX, book:bookX, diff:diffX, price:priceX};
+    let skuX=fx('артик');
+    if(skuX===null && barcodeX!==null && (fx('товар')??header.x)!==null){ skuX=(fx('товар')??header.x)+((barcodeX-(fx('товар')??header.x))*0.25); }
+    if(skuX===null && barcodeX!==null){ skuX=barcodeX-60; }
+    cols={name:fx('товар')??header.x, sku:skuX, barcode:barcodeX, actual:actualX, book:bookX, diff:diffX, price:priceX};
 
   }
 
@@ -506,7 +514,7 @@ function parseOcrToRows(blocks){
 
   }
 
-  const stop=/^(итого|подпись|отпустил|получил|страница|руководитель|материально|излишк|недостач|избыток|всего|продавец|старший\s+продавец|администрация|фамилия|м\.?\s*п\.?)/i;
+     const stop=/(итого|подпись|отпустил|получил|страница|руководитель|материально|излишк|недостач|избыток|всего|продавец|старший\s+продавец|администрация|фамилия|м\.?\s*п\.?)/i;
 
   const rows=[];
 
@@ -554,13 +562,18 @@ function parseOcrToRows(blocks){
 
         const ttrim=it.text.trim();
 
+        // Force SKU-like tokens (short, letter+digit) into the sku column
+        const isSkuLike=/^[A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9\-./]{1,11}$/.test(ttrim) && /[0-9]/.test(ttrim) && /[A-Za-zА-Яа-яЁё]/.test(ttrim);
+        if(isSkuLike && cols && cols.sku!==null) target='sku';
+
+
         const isNum=/^-?[\d\s.,]+$/.test(ttrim);
 
         if(target==='name' && cols && cols.sku!==null && B['sku']){
 
-          const mSk=ttrim.match(/^(.*\S)\s+([0-9][0-9A-Za-z\-./]{4,15})$/);
+          const mSk=ttrim.match(/^(.*\S)\s+([A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9\-./]{1,7})$/);
 
-          if(mSk){
+          if(mSk && /[0-9]/.test(mSk[2]) && /[A-Za-zА-Яа-яЁё]/.test(mSk[2])){
 
             const approxW=(it.x2-it.x)/Math.max(1,ttrim.length);
 
@@ -630,11 +643,72 @@ function parseOcrToRows(blocks){
 
     for(const k of ['actual','book','diff','price']) row[k]=cleanNum(row[k]);
 
-    row.sku=(row.sku||'').replace(/[^0-9A-Za-z\-./]/g,'').trim();
+    row.sku=(row.sku||'').replace(/[^0-9A-Za-zА-Яа-яЁё\-./]/g,'').trim().toUpperCase();
 
     row.barcode=(row.barcode||'').replace(/[^\d]/g,'').trim();
 
     row.name=(row.name||'').replace(/\s+/g,' ').trim();
+
+    // Recover SKU if it was not captured: extract a trailing code token from the name.
+    if(!row.sku && row.name){
+      const m=row.name.match(/^(.*\S)\s+([A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9\-./]{1,7})$/);
+      if(m && /[0-9]/.test(m[2]) && /[A-Za-zА-Яа-яЁё]/.test(m[2])){ row.name=m[1].trim(); row.sku=m[2].trim(); }
+    }
+    // Normalize visually-confused letters to Cyrillic in SKUs.
+    // Apply to short SKU-like tokens (with digits) to fix OCR confusions (H->Н, T->Т, C->С, etc.).
+    if(row.sku && row.sku.length<=8 && /[0-9]/.test(row.sku)){
+      const map={'H':'Н','T':'Т','C':'С','B':'В','P':'Р','A':'А','O':'О','K':'К','X':'Х','M':'М','E':'Е','Y':'У','h':'н','t':'т','c':'с','b':'в','p':'р','a':'а','o':'о','k':'к','x':'х','m':'м','e':'е','y':'у'};
+      row.sku=row.sku.split('').map(ch=> (map[ch]) ? map[ch] : ch).join('');
+    }
+    // Domain-specific: ПН* prefix should be ПНД
+    if(row.sku && /^ПН[^Д]/.test(row.sku)){ row.sku='ПНД'+row.sku.slice(3); }
+    // Domain-specific: OCR often misreads 'ТЧ' (che) as 'T4'/'Т4'.
+    if(row.sku && /^[TТ]4\d+$/.test(row.sku)){ row.sku='ТЧ'+row.sku.slice(2); }
+    // If sku is a long digit string (likely a misread barcode fragment), drop it.
+    // 7-digit numeric SKUs occur in real inventories (e.g. 9783919), keep them.
+    if(row.sku && /^\d{8,}$/.test(row.sku)){ row.sku=''; }
+    // Domain-specific: for metered pipes, trailing '4XX' is a misread of 'ТЧXX'.
+    if(!row.sku && /Метражный/i.test(row.name||'')){
+      const m=(row.name||'').match(/4(\d{2})\s*$/);
+      if(m){ row.sku='ТЧ'+m[1]; }
+    }
+    // If sku looks like a barcode (8+ digits), move it to barcode.
+    if(row.sku && /^\d{8,}$/.test(row.sku) && !row.barcode){ row.barcode=row.sku; row.sku=''; }
+
+    // Auto-fix misread decimals: if actual-book != diff, try inserting a decimal point
+    // into one of the integer (no-dot) values to make the equation hold.
+    (function(){
+      const a0=row.actual, b0=row.book, d0=row.diff;
+      if(!a0||!b0||!d0) return;
+      const A=parseFloat(a0), B=parseFloat(b0), D=parseFloat(d0);
+      if(!isFinite(A)||!isFinite(B)||!isFinite(D)) return;
+      if(Math.abs((A-B)-D)<1e-6) return; // already consistent
+      const tryInserts=s=>{
+        const out=[]; if(s.indexOf('.')>=0 || s.indexOf(',')>=0) return out;
+        if(!/^\d+$/.test(s) || s.length<2) return out;
+        for(let i=1;i<s.length;i++) out.push(s.slice(0,i)+'.'+s.slice(i));
+        return out;
+      };
+      let fixed=null;
+      // try book
+      for(const cand of tryInserts(b0)){
+        const Bn=parseFloat(cand);
+        if(isFinite(Bn) && Math.abs((A-Bn)-D)<1e-6){ fixed={k:'book',v:cand}; break; }
+      }
+      if(!fixed){
+        for(const cand of tryInserts(a0)){
+          const An=parseFloat(cand);
+          if(isFinite(An) && Math.abs((An-B)-D)<1e-6){ fixed={k:'actual',v:cand}; break; }
+        }
+      }
+      if(!fixed){
+        for(const cand of tryInserts(d0)){
+          const Dn=parseFloat(cand);
+          if(isFinite(Dn) && Math.abs((A-B)-Dn)<1e-6){ fixed={k:'diff',v:cand}; break; }
+        }
+      }
+      if(fixed) row[fixed.k]=fixed.v;
+    })();
 
     // infer a missing quantity column from the other two columns
 
@@ -1695,11 +1769,15 @@ async function ocrStream(src, onEvent){
 
   if(!r.ok){ const t=await r.text(); let msg=t||'Ошибка OCR'; try{const j=JSON.parse(t); if(j.detail) msg=j.detail;}catch(e){} throw Error(msg); }
 
-  if(!r.body) throw Error('Браузер не поддерживает потоковый ответ');
+  const emit=line=>{ const l=line.trim(); if(!l) return; let ev; try{ev=JSON.parse(l);}catch(e){return;} onEvent(ev); };
+
+  if(!r.body){
+    const text=await r.text();
+    for(const line of text.split('\n')) emit(line);
+    return;
+  }
 
   const reader=r.body.getReader(); const dec=new TextDecoder(); let buf='';
-
-  const emit=line=>{ const l=line.trim(); if(!l) return; let ev; try{ev=JSON.parse(l);}catch(e){return;} onEvent(ev); };
 
   while(true){
 

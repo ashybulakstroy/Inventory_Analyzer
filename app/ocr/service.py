@@ -33,7 +33,7 @@ def _get_base_engine():
     global _base_engine
     from rapidocr import RapidOCR, LangRec, ModelType, OCRVersion
     if _base_engine is None:
-        _base_engine=RapidOCR(params={
+        params={
             'Global.use_det': False,
             'Global.use_cls': False,
             'Global.text_score': 0.25,
@@ -43,7 +43,11 @@ def _get_base_engine():
             'Rec.rec_batch_num': 8,
             'EngineConfig.onnxruntime.intra_op_num_threads': 2,
             'EngineConfig.onnxruntime.inter_op_num_threads': 1,
-        })
+        }
+        if TINY_REC.is_file():
+            params['Rec.model_path']=str(TINY_REC)
+            params['Rec.rec_img_shape']=[3,48,640]
+        _base_engine=RapidOCR(params=params)
     return _base_engine
 
 def recognize(path: Path):
@@ -85,7 +89,7 @@ def _detect_pages(boxes, width, height):
         return whole
     return [(0.0,split),(split,float(width))]
 
-def recognize_stream(path: Path):
+def recognize_stream(path: Path, save_crops=False, crop_dir=None):
     from rapidocr.main import map_boxes_to_original
     with _lock:
         engine=_get_engine()
@@ -166,8 +170,28 @@ def recognize_stream(path: Path):
                     txt=str(txts[j]) if j<len(txts) else ''
                     score=float(scores[j]) if j<len(scores) else 0.0
                     scores_by_idx[idx]=score; pos_by_idx[idx]=pos-1; text_by_idx[idx]=txt
+                    crop_name=None
+                    if save_crops and crop_dir is not None:
+                        try:
+                            import os
+                            cn=f'crop_{idx}.jpg'
+                            cp=os.path.join(crop_dir, cn)
+                            cimg=crops[idx]
+                            # cimg may be numpy array or PIL; use cv2 if available else PIL
+                            try:
+                                import cv2
+                                cv2.imwrite(cp, cimg if cimg.ndim==3 else cimg)
+                            except Exception:
+                                from PIL import Image
+                                if hasattr(cimg,'save'):
+                                    cimg.save(cp)
+                                else:
+                                    Image.fromarray(cimg).save(cp)
+                            crop_name=cn
+                        except Exception:
+                            crop_name=None
                     yield {'type':'block','index':pos-1,'total':total,'page':pi,
-                           'block':{'text':txt,'score':score,'box':local_boxes[idx],'page':pi}}
+                           'block':{'text':txt,'score':score,'box':local_boxes[idx],'page':pi,'crop':crop_name}}
         header_y={}
         for idx,txt in text_by_idx.items():
             if txt.strip().lower()=='товар':
@@ -181,7 +205,10 @@ def recognize_stream(path: Path):
             pw=pages[pi][1]-pages[pi][0]
             hy=header_y.get(pi, float(ori_h)*0.1)
             is_name=(w>80 and x0 < min(330.0, pw*0.55) and y0 > hy+5)
-            if sc<0.95 or is_name: refine.append(idx)
+            txt=(text_by_idx.get(idx) or '').strip()
+            digits_only=''.join(ch for ch in txt if ch.isdigit())
+            suspicious_number = (len(digits_only)>=4 and '.' not in txt and ',' not in txt and digits_only==txt.replace(' ',''))
+            if sc<0.95 or is_name or suspicious_number: refine.append(idx)
         if refine:
             yield {'type':'refining','total':len(refine)}
             try:
@@ -192,7 +219,15 @@ def recognize_stream(path: Path):
                 step=12
                 for start in range(0,len(refine),step):
                     batch=refine[start:start+step]
-                    batch_crops=[crops[i] for i in batch]
+                    batch_crops=[]
+                    for i in batch:
+                        c=crops[i]
+                        try:
+                            import cv2
+                            c=cv2.resize(c,(c.shape[1]*4,c.shape[0]*4),interpolation=cv2.INTER_CUBIC)
+                        except Exception:
+                            pass
+                        batch_crops.append(c)
                     txts=[]; scores=[]
                     try:
                         rec_res=base.recognize_txt(batch_crops)
@@ -207,8 +242,12 @@ def recognize_stream(path: Path):
                         pidx=pos_by_idx.get(idx)
                         if pidx is None: continue
                         score=float(scores[j]) if j<len(scores) else 0.0
+                        # Only apply correction if it is better than the original
+                        orig_score=float(scores_by_idx.get(idx,0.0))
+                        if score < orig_score + 0.05 and orig_score >= 0.85:
+                            continue
                         yield {'type':'correction','index':pidx,'page':page_of[idx],
-                               'block':{'text':txt,'score':score,'box':local_boxes[idx],'page':page_of[idx]}}
+                               'block':{'text':txt,'score':score,'box':local_boxes[idx],'page':page_of[idx],'crop':f'crop_{idx}.jpg' if save_crops else None}}
         yield {'type':'done','total':total}
 
 def _allowed():
