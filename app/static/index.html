@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inventory Analyzer</title>
 
-<style>body{font:15px system-ui;background:#f1f5f9;color:#18283b;margin:0}header{background:#152b43;color:white;padding:22px 5%}header a{color:#cfe7ff;margin-right:14px;text-decoration:none}header a.active{color:#fff;text-decoration:underline}main{max-width:1400px;margin:auto;padding:24px}section{background:white;padding:20px;margin-bottom:18px;border-radius:12px}input,select,button{font:inherit;padding:9px;border:1px solid #cbd5e1;border-radius:6px;margin:4px}button{background:#175d87;color:white;cursor:pointer}button:disabled{opacity:.6;cursor:wait}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}.cards{display:flex;gap:20px;flex-wrap:wrap}.cards div{flex:1;background:#f1f5f9;padding:20px;border-radius:8px;min-width:140px}strong{display:block;font-size:26px}img{max-width:100%;max-height:420px}.neg{color:#b42318}.pos{color:#087b57}.muted{color:#64748b}#editTable input{width:100%;box-sizing:border-box;margin:0}#editTable td{padding:4px}
+<style>body{font:15px system-ui;background:#f1f5f9;color:#18283b;margin:0}header{background:#152b43;color:white;padding:22px 5%}header a{color:#cfe7ff;margin-right:14px;text-decoration:none;font-size:30px}header a.active{color:#fff;text-decoration:underline}main{max-width:1400px;margin:auto;padding:24px}section{background:white;padding:20px;margin-bottom:18px;border-radius:12px}input,select,button{font:inherit;padding:9px;border:1px solid #cbd5e1;border-radius:6px;margin:4px}button{background:#175d87;color:white;cursor:pointer}button:disabled{opacity:.6;cursor:wait}button:focus{outline:3px solid #175d87;outline-offset:2px;box-shadow:0 0 0 4px rgba(23,93,135,.25)}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}.cards{display:flex;gap:20px;flex-wrap:wrap}.cards div{flex:1;background:#f1f5f9;padding:20px;border-radius:8px;min-width:140px}strong{display:block;font-size:26px}img{max-width:100%;max-height:420px}.neg{color:#b42318}.pos{color:#087b57}.muted{color:#64748b}#editTable input{width:100%;box-sizing:border-box;margin:0}#editTable td{padding:4px}
 
 .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:16px}
 
@@ -45,6 +45,10 @@
 .legend{display:flex;flex-direction:column;gap:7px;font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
 
 .rev-table td.num,.rev-table th.num{text-align:right;white-space:nowrap}
+#revTitle{font-size:45px}
+#revPage h3{font-size:35px}
+#revPage > div.muted{font-size:30px}
+#revPage .rev-table thead th{font-size:30px}
 
 .rev-links{display:flex;flex-direction:column;gap:7px;margin-top:16px}
 
@@ -182,7 +186,7 @@
 
 <section data-page="/import"><h2>Импорт и проверка документа</h2>
 
-<div style="margin:6px 0"><select id="source"></select><button id="show" type="button">Открыть оригинал</button><button id="ocr" type="button">Распознать и заполнить</button> <progress id="prog" max="100" style="display:none;width:220px;vertical-align:middle"></progress></div>
+<div style="margin:6px 0"><select id="source"></select><button id="show" type="button">Увеличить изображение</button><button id="ocr" type="button">Распознать и заполнить</button> <span class="muted">или вставьте изображение из буфера (Ctrl+V)</span> <progress id="prog" max="100" style="display:none;width:220px;vertical-align:middle"></progress></div>
 
 <div><img id="preview" alt=""></div>
 
@@ -514,7 +518,8 @@ function parseOcrToRows(blocks){
 
   }
 
-     const stop=/(итого|подпись|отпустил|получил|страница|руководитель|материально|излишк|недостач|избыток|всего|продавец|старший\s+продавец|администрация|фамилия|м\.?\s*п\.?)/i;
+     const stop=/(итого|подпись|отпустил|получил|страница|руководитель|материально|излишк|недостач|избыток|всего|продавец|старший\s+продавец|администрация|фамилия)/i;
+  const stopStamp=/^м\.?\s*п\.?$/i;
 
   const rows=[];
 
@@ -522,7 +527,7 @@ function parseOcrToRows(blocks){
 
     const text=l.items.map(i=>i.text).join(' ').trim();
 
-    if(!text || stop.test(text)) continue;
+    if(!text || stop.test(text) || stopStamp.test(text.trim())) continue;
 
     if(/^(товар|наименование|артикул|штрих|факт|бух|учет|учёт|расх|разн|цена|ед\.|кол|личии|на складе|в на-)/i.test(text) && l.items.length<=6) continue;
 
@@ -548,8 +553,8 @@ function parseOcrToRows(blocks){
 
       const entries=Object.entries(cols).filter(([,v])=>v!==null).sort((a,b)=>a[1]-b[1]);
 
-      const B=bounds(entries);
-
+            const B=bounds(entries);
+      let hasCodeItem=false;
       for(const it of rest){
 
         const center=it.x + (it.x2-it.x)/2;
@@ -564,7 +569,8 @@ function parseOcrToRows(blocks){
 
         // Force SKU-like tokens (short, letter+digit) into the sku column
         const isSkuLike=/^[A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9\-./]{1,11}$/.test(ttrim) && /[0-9]/.test(ttrim) && /[A-Za-zА-Яа-яЁё]/.test(ttrim);
-        if(isSkuLike && cols && cols.sku!==null) target='sku';
+        const inSku = B['sku'] && center>=B['sku'].left && center<B['sku'].right;
+        if(isSkuLike && cols && cols.sku!==null && inSku) target='sku';
 
 
         const isNum=/^-?[\d\s.,]+$/.test(ttrim);
@@ -579,14 +585,11 @@ function parseOcrToRows(blocks){
 
             const tokCenter=it.x2-approxW*mSk[2].length/2;
 
-            if(tokCenter>=B['sku'].left && tokCenter<B['sku'].right+10){
-
+                        const skuOccupied = rest.some(o=>o!==it && B['sku'] && o.x<B['sku'].right && o.x2>B['sku'].left && /[0-9]/.test(o.text));
+            if(!skuOccupied && tokCenter>=B['sku'].left && tokCenter<B['sku'].right+10){
               row.name=(row.name?row.name+' ':'')+mSk[1];
-
               row.sku=(row.sku?row.sku+' ':'')+mSk[2];
-
               continue;
-
             }
 
           }
@@ -601,9 +604,12 @@ function parseOcrToRows(blocks){
 
         }
 
+        if((target==='sku'||target==='barcode') && /[0-9]/.test(ttrim)) hasCodeItem=true;
         row[target]=(row[target]?row[target]+' ':'')+it.text;
 
       }
+
+      row._hasCodeItem=hasCodeItem;
 
     } else {
 
@@ -643,6 +649,9 @@ function parseOcrToRows(blocks){
 
     for(const k of ['actual','book','diff','price']) row[k]=cleanNum(row[k]);
 
+    const mBCode=String(row.barcode||'').trim().match(/^([A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9\-./]{1,11})\s+(\d{10,})$/);
+    if(mBCode){ if(!row.sku) row.sku=mBCode[1]; row.barcode=mBCode[2]; }
+
     row.sku=(row.sku||'').replace(/[^0-9A-Za-zА-Яа-яЁё\-./]/g,'').trim().toUpperCase();
 
     row.barcode=(row.barcode||'').replace(/[^\d]/g,'').trim();
@@ -650,7 +659,7 @@ function parseOcrToRows(blocks){
     row.name=(row.name||'').replace(/\s+/g,' ').trim();
 
     // Recover SKU if it was not captured: extract a trailing code token from the name.
-    if(!row.sku && row.name){
+    if(!row.sku && row.name && !row._hasCodeItem){
       const m=row.name.match(/^(.*\S)\s+([A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9\-./]{1,7})$/);
       if(m && /[0-9]/.test(m[2]) && /[A-Za-zА-Яа-яЁё]/.test(m[2])){ row.name=m[1].trim(); row.sku=m[2].trim(); }
     }
@@ -808,7 +817,7 @@ function parseOcrToRows(blocks){
 
   }
 
-  return {meta, rows: final.filter(r=>r.name || r.sku || r.barcode).map(r=>{const { _rowNo,_hasNum,_hasName,_priceHadDot, ...o }=r; return o;})};
+  return {meta, rows: final.filter(r=>r.name || r.sku || r.barcode).map(r=>{const { _rowNo,_hasNum,_hasName,_priceHadDot,_hasCodeItem, ...o }=r; return o;})};
 
 }
 
@@ -1076,18 +1085,20 @@ async function loadLossAnalytics(targetId){
     if(!items.length){ box.append(el('p','Недостач нет.')); return; }
     const tbl=document.createElement('table'); tbl.className='rev-table';
     const thead=document.createElement('thead'); const trh=document.createElement('tr');
-    for(const h of ['Дата','№','Склад','Группа','Товар','Расх.','Сумма ₸']) trh.append(el('th',h));
+    for(const h of ['№','Дата','Ревизия','Склад','Группа','Товар','Расх.','Сумма ₸']) trh.append(el('th',h));
     thead.append(trh); tbl.append(thead);
     const tb=document.createElement('tbody');
+    let rowNo=0;
     for(const r of items){
+      const ord=++rowNo;
       const tr=document.createElement('tr');
       tr.style.cursor='pointer';
       const diff=r.diff??'';
       const amt=r.amount??'';
-      const cells=[r.date,r.number,r.warehouse,r.group,r.name,diff,amt];
+      const cells=[ord,r.date,r.number,r.warehouse,r.group,r.name,diff,amt];
       cells.forEach((v,i)=>{
         const td=el('td','');
-        if(i===4){
+        if(i===5){
           const a=document.createElement('a');
           a.href='/rev?revision='+encodeURIComponent(r.revision_id)+'&name='+encodeURIComponent(r.name||'');
           a.textContent=v??'';
@@ -1097,14 +1108,14 @@ async function loadLossAnalytics(targetId){
         } else {
           td.textContent=v??'';
         }
-        if(i>=5) td.className='num';
-        if(i===5 && (parseFloat(diff)||0)<0) td.classList.add('neg');
-        if(i===6 && (parseFloat(amt)||0)<0) td.classList.add('neg');
+        if(i>=6) td.className='num';
+        if(i===6 && (parseFloat(diff)||0)<0) td.classList.add('neg');
+        if(i===7 && (parseFloat(amt)||0)<0) td.classList.add('neg');
         tr.append(td);
       });
       tr.addEventListener('click',()=>{ window.location.href='/monitoring?revision='+encodeURIComponent(r.revision_id); });
       // make revision number a link
-      const numCell=tr.children[1];
+      const numCell=tr.children[2];
       numCell.replaceChildren();
       const a=document.createElement('a');
       a.href='/monitoring?revision='+encodeURIComponent(r.revision_id);
@@ -1128,22 +1139,24 @@ async function loadOverstocks(){
     if(!items.length){ box.append(el('p','Пересортов нет.')); return; }
     const tbl=document.createElement('table'); tbl.className='rev-table';
     const thead=document.createElement('thead'); const trh=document.createElement('tr');
-    for(const h of ['Дата','№','Склад','Группа','Товар','Расх.','Сумма ₸']) trh.append(el('th',h));
+    for(const h of ['№','Дата','Ревизия','Склад','Группа','Товар','Расх.','Сумма ₸']) trh.append(el('th',h));
     thead.append(trh); tbl.append(thead);
     const tb=document.createElement('tbody');
+    let rowNo=0;
     for(const r of items){
+      const ord=++rowNo;
       const tr=document.createElement('tr');
       tr.style.cursor='pointer';
-      const cells=[r.date,r.number,r.warehouse,r.group,r.name,r.diff,r.amount];
+      const cells=[ord,r.date,r.number,r.warehouse,r.group,r.name,r.diff,r.amount];
       cells.forEach((v,i)=>{
         const td=el('td',v??'');
-        if(i===6) td.textContent=formatPrice(v);
-        if(i>=4) td.className='num';
-        if(i===6){ const n=parseFloat(v)||0; if(n<0) td.style.background='#fde2e2'; else if(n>0) td.style.background='#d4f4e2'; }
+        if(i===7) td.textContent=formatPrice(v);
+        if(i>=6) td.className='num';
+        if(i===7){ const n=parseFloat(v)||0; if(n<0) td.style.background='#fde2e2'; else if(n>0) td.style.background='#d4f4e2'; }
         tr.append(td);
       });
       tr.addEventListener('click',()=>{ window.location.href=r.link; });
-      const numCell=tr.children[1];
+      const numCell=tr.children[2];
       numCell.replaceChildren();
       const a=document.createElement('a');
       a.href='/rev?revision='+encodeURIComponent(r.revision_id);
@@ -1151,7 +1164,7 @@ async function loadOverstocks(){
       a.style.cssText='color:#175d87;text-decoration:none;font-weight:600';
       a.addEventListener('click',e=>e.stopPropagation());
       numCell.append(a);
-      const nameCell=tr.children[4];
+      const nameCell=tr.children[5];
       nameCell.replaceChildren();
       const an=document.createElement('a');
       an.href=r.link; an.textContent=r.name??''; an.style.cssText='color:#175d87;text-decoration:none;font-weight:600'; an.addEventListener('click',e=>e.stopPropagation());
@@ -1172,18 +1185,20 @@ async function loadExtras(){
     if(!items.length){ box.append(el('p','Излишков нет.')); return; }
     const tbl=document.createElement('table'); tbl.className='rev-table';
     const thead=document.createElement('thead'); const trh=document.createElement('tr');
-    for(const h of ['Дата','№','Склад','Группа','Товар','Расх.','Сумма ₸']) trh.append(el('th',h));
+    for(const h of ['№','Дата','Ревизия','Склад','Группа','Товар','Расх.','Сумма ₸']) trh.append(el('th',h));
     thead.append(trh); tbl.append(thead);
     const tb=document.createElement('tbody');
+    let rowNo=0;
     for(const r of items){
+      const ord=++rowNo;
       const tr=document.createElement('tr');
       tr.style.cursor='pointer';
       const diff=r.diff??'';
       const amt=r.amount??'';
-      const cells=[r.date,r.number,r.warehouse,r.group,r.name,diff,amt];
+      const cells=[ord,r.date,r.number,r.warehouse,r.group,r.name,diff,amt];
       cells.forEach((v,i)=>{
         const td=el('td','');
-        if(i===4){
+        if(i===5){
           const a=document.createElement('a');
           a.href='/rev?revision='+encodeURIComponent(r.revision_id)+'&name='+encodeURIComponent(r.name||'');
           a.textContent=v??'';
@@ -1193,13 +1208,13 @@ async function loadExtras(){
         } else {
           td.textContent=v??'';
         }
-        if(i===6) td.textContent=formatPrice(amt);
-        if(i>=5) td.className='num';
-        if(i===6){ const n=parseFloat(amt)||0; if(n<0) td.style.background='#fde2e2'; else if(n>0) td.style.background='#d4f4e2'; }
+        if(i===7) td.textContent=formatPrice(amt);
+        if(i>=6) td.className='num';
+        if(i===7){ const n=parseFloat(amt)||0; if(n<0) td.style.background='#fde2e2'; else if(n>0) td.style.background='#d4f4e2'; }
         tr.append(td);
       });
       tr.addEventListener('click',()=>{ window.location.href='/rev?revision='+encodeURIComponent(r.revision_id); });
-      const numCell=tr.children[1];
+      const numCell=tr.children[2];
       numCell.replaceChildren();
       const a=document.createElement('a');
       a.href='/rev?revision='+encodeURIComponent(r.revision_id);
@@ -1614,7 +1629,10 @@ async function renderRevPage(){
 
   console.log('renderRevPage api ok, rows='+d.rows.length);
 
-  const title=el('h3','Ревизия №'+(d.rows[0]?.revision_id||id));
+  const revNum=d.rows[0]?.revision_number||'—';
+  const ordNum=d.rows[0]?.revision_id||id;
+  const title=el('h3','Ревизия №'+revNum+' / №'+ordNum);
+  title.title='Внутренний №'+revNum+' (по документу) / порядковый №'+ordNum+' (по обработке)';
 
   const info=el('div', 'Дата: '+(d.rows[0]?.date||'')+' · Склад: '+(d.rows[0]?.warehouse||'')+' · Группа: '+(d.rows[0]?.group||''));
 
@@ -1635,11 +1653,11 @@ async function renderRevPage(){
 
   }
 
-    const tbl=document.createElement('table'); tbl.style.width='100%';
+    const tbl=document.createElement('table'); tbl.className='rev-table'; tbl.style.width='100%';
 
     const thead=document.createElement('thead'); const trh=document.createElement('tr');
 
-    for(const h of ['№','Товар','Артикул','Штрихкод','Факт','Учёт','Расх.','Цена ₸','Сумма ₸']) trh.append(el('th',h));
+    ['№','Товар','Артикул','Штрихкод','Факт','Учёт','Расх.','Цена ₸','Сумма ₸'].forEach((h,i)=>{ const th=el('th',h); if(i>=4) th.className='num'; trh.append(th); });
 
     thead.append(trh); tbl.append(thead);
 
@@ -1659,19 +1677,15 @@ async function renderRevPage(){
 
       tr.appendChild(el('td', r.barcode??''));
 
-      tr.appendChild(el('td', r.actual??''));
+      for(const v of [r.actual??'', r.book??'', r.diff??'']){ const td=el('td', v); td.className='num'; tr.appendChild(td); }
 
-      tr.appendChild(el('td', r.book??''));
-
-      tr.appendChild(el('td', r.diff??''));
-
-      const priceTd=document.createElement('td'); priceTd.textContent=formatPrice(r.price);
+      const priceTd=document.createElement('td'); priceTd.textContent=formatPrice(r.price); priceTd.className='num';
 
       tr.appendChild(priceTd);
 
-      const sumTd=document.createElement('td'); sumTd.textContent=formatPrice(r.amount);
+      const sumTd=document.createElement('td'); sumTd.textContent=formatPrice(r.amount); sumTd.className='num';
 
-      if((r.amount||0)<0) sumTd.className='neg'; else if((r.amount||0)>0) sumTd.className='pos';
+      if((r.amount||0)<0) sumTd.classList.add('neg'); else if((r.amount||0)>0) sumTd.classList.add('pos');
 
       tr.appendChild(sumTd);
 
@@ -1682,6 +1696,8 @@ async function renderRevPage(){
     tbl.appendChild(tb); box.appendChild(tbl);
 
     const s=d.summary||{};
+
+    if((s.discrepancies||0)==0){ title.style.background='#d4f4e2'; title.style.padding='4px 10px'; title.style.borderRadius='6px'; title.style.display='inline-block'; }
 
     let cardShortage=s.shortage??'0'; let cardExtra=s.extra??'0'; let cardPositions=s.positions??0; let cardDiscr=s.discrepancies??0;
 
@@ -1717,7 +1733,7 @@ async function renderRevPage(){
 
 const refreshBtn=$('refresh'); if(refreshBtn) refreshBtn.onclick=()=>refresh().catch(e=>alert(e.message));
 
-const showBtn=$('show'); if(showBtn) showBtn.onclick=()=>{const v=$('source').value; if(v) $('preview').src='/api/web/image/'+encodeURIComponent(v);};
+const showBtn=$('show'); if(showBtn) showBtn.onclick=()=>{ const prev=$('preview'); const v=$('source').value; if(!v) return; const src='/api/web/image/'+encodeURIComponent(v); if(prev) prev.src=src; const ov=document.createElement('div'); ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:9999;cursor:zoom-out'; const im=document.createElement('img'); im.src=src; im.style.cssText='max-width:96vw;max-height:96vh;width:auto;height:auto;border-radius:6px;box-shadow:0 4px 24px rgba(0,0,0,.5)'; ov.append(im); ov.addEventListener('click',()=>ov.remove()); document.body.append(ov); };
 
 const addBtn=$('addRow'); if(addBtn) addBtn.onclick=()=>addRow();
 
@@ -1827,6 +1843,26 @@ function focusLastRow(){
 
   if(tr.scrollIntoView) tr.scrollIntoView({block:'nearest'});
 
+}
+
+if(page==='/import'){
+  window.addEventListener('paste', async e=>{
+    const items=(e.clipboardData&&e.clipboardData.items)||[];
+    let file=null;
+    for(const it of items){ if(it.type && it.type.startsWith('image/')){ file=it.getAsFile(); if(file) break; } }
+    if(!file) return;
+    e.preventDefault();
+    if(ocrRunning) return;
+    const st=$('status'); if(st) st.textContent='Загрузка изображения из буфера…';
+    try{
+      const dataUrl=await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=()=>rej(new Error('Не удалось прочитать изображение')); fr.readAsDataURL(file); });
+      const r=await api('/api/web/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:dataUrl})});
+      const src=r.source;
+      const sel=$('source'); if(sel){ if(![...sel.options].some(o=>o.value===src)) sel.add(new Option(src,src)); sel.value=src; }
+      if($('preview')) $('preview').src='/api/web/image/'+encodeURIComponent(src);
+      const b=$('ocr'); if(b) b.click();
+    }catch(err){ if(st) st.textContent='Ошибка вставки изображения: '+err.message; }
+  });
 }
 
 const ocrBtn=$('ocr');
@@ -1947,7 +1983,7 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
   }catch(e){ $('status').textContent='Ошибка OCR: '+e.message; }
 
-  finally{ p.style.display='none'; p.value=100; ocrBtn.disabled=false; ocrRunning=false; updateSaveState(); }
+  finally{ p.style.display='none'; p.value=100; ocrBtn.disabled=false; ocrRunning=false; updateSaveState(); setTimeout(()=>{ const sv=$('save'); if(sv && !sv.disabled){ try{ sv.focus({preventScroll:true}); }catch(e){ sv.focus(); } try{ sv.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){ try{ sv.scrollIntoView(); }catch(err){} } } }, 0); }
 
 };
 

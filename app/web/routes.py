@@ -1,6 +1,7 @@
 from pathlib import Path
-import json,hashlib,sqlite3
+import json,hashlib,sqlite3,base64,time
 from datetime import date
+from uuid import uuid4
 from fastapi import APIRouter,HTTPException
 from fastapi.responses import FileResponse
 from app.core import validate,summary,analyze,number
@@ -18,6 +19,25 @@ def source(name):
 
 @router.get('/image/{name}')
 def image(name:str): return FileResponse(source(name))
+
+@router.post('/upload')
+def upload_image(payload:dict):
+    data=payload.get('data','')
+    if not isinstance(data,str) or not data.strip(): raise HTTPException(400,'Нет изображения')
+    ext='.png'
+    if data.startswith('data:'):
+        header,_,data=data.partition(',')
+        if 'image/jpeg' in header or 'image/jpg' in header: ext='.jpg'
+    try:
+        raw=base64.b64decode(data, validate=True)
+    except Exception:
+        raise HTTPException(400,'Некорректное изображение')
+    if not raw: raise HTTPException(400,'Пустое изображение')
+    if len(raw) > 30*1024*1024: raise HTTPException(400,'Изображение слишком большое')
+    INPUT.mkdir(parents=True, exist_ok=True)
+    name=f'clipboard_{time.strftime("%Y%m%d_%H%M%S")}_{uuid4().hex[:6]}{ext}'
+    (INPUT/name).write_bytes(raw)
+    return {'ok':True,'source':name}
 
 @router.post('/import')
 def import_revision(payload:dict):

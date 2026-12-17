@@ -52,7 +52,7 @@ def analytics_summary(revision_id:int|None=None,q:str='',warehouse:str=''):
             if warehouse and rev['warehouse']!=warehouse: continue
             for r in validate(json.loads(rev['rows'])):
                 if q.upper() not in (' '.join(str(r.get(k,'')) for k in ('name_upper','sku','barcode'))).upper(): continue
-                rows.append(dict(r,revision_id=rev['id'],warehouse=rev['warehouse'],group=rev['group_name'],date=rev['date']))
+                rows.append(dict(r,revision_id=rev['id'],revision_number=rev['number'],warehouse=rev['warehouse'],group=rev['group_name'],date=rev['date']))
     return json.loads(json.dumps({'summary':summary(rows),'rows':rows,**analyze(rows)},default=str))
 
 @router.get('/revisions')
