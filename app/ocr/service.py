@@ -1,12 +1,12 @@
 from pathlib import Path
 from threading import Lock
-import json
+import json, re
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from app.database.db import ROOT
 INPUT=ROOT/'data/input'
 TINY_REC=ROOT/'models/ppocrv6_tiny_cyrillic/inference.onnx'
-_lock=Lock(); _engine=None; _base_engine=None
+_lock=Lock(); _engine=None; _base_engine=None; _numeric_engine=None
 router=APIRouter(prefix='/ocr', tags=['ocr'])
 
 def _get_engine():
@@ -49,6 +49,24 @@ def _get_base_engine():
             params['Rec.rec_img_shape']=[3,48,640]
         _base_engine=RapidOCR(params=params)
     return _base_engine
+
+def _get_numeric_engine():
+    global _numeric_engine
+    from rapidocr import RapidOCR, LangRec, ModelType, OCRVersion
+    if _numeric_engine is None:
+        params={
+            'Global.use_det': False,
+            'Global.use_cls': False,
+            'Global.text_score': 0.25,
+            'Rec.lang_type': LangRec.CYRILLIC,
+            'Rec.model_type': ModelType.MOBILE,
+            'Rec.ocr_version': OCRVersion.PPOCRV5,
+            'Rec.rec_batch_num': 16,
+            'EngineConfig.onnxruntime.intra_op_num_threads': 2,
+            'EngineConfig.onnxruntime.inter_op_num_threads': 1,
+        }
+        _numeric_engine=RapidOCR(params=params)
+    return _numeric_engine
 
 def recognize(path: Path):
     with _lock:
@@ -209,6 +227,15 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None):
             digits_only=''.join(ch for ch in txt if ch.isdigit())
             suspicious_number = (len(digits_only)>=4 and '.' not in txt and ',' not in txt and digits_only==txt.replace(' ',''))
             if sc<0.95 or is_name or suspicious_number: refine.append(idx)
+        refined_tiny={}
+        numeric_refine=[]
+        for idx in refine:
+            t=(text_by_idx.get(idx) or '').strip()
+            xs=[float(p[0]) for p in local_boxes[idx]]
+            if max(xs) < 80: continue  # row numbers in the left margin
+            if float(scores_by_idx.get(idx,0.0)) >= 0.94: continue
+            if re.fullmatch(r'-?[\d\s\u00A0.,]+', t) and any(ch.isdigit() for ch in t) and len(''.join(ch for ch in t if ch.isdigit()))<=12:
+                numeric_refine.append(idx)
         if refine:
             yield {'type':'refining','total':len(refine)}
             try:
@@ -242,12 +269,82 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None):
                         pidx=pos_by_idx.get(idx)
                         if pidx is None: continue
                         score=float(scores[j]) if j<len(scores) else 0.0
+                        refined_tiny[idx]=(txt,score)
                         # Only apply correction if it is better than the original
                         orig_score=float(scores_by_idx.get(idx,0.0))
                         if score < orig_score + 0.05 and orig_score >= 0.85:
                             continue
                         yield {'type':'correction','index':pidx,'page':page_of[idx],
                                'block':{'text':txt,'score':score,'box':local_boxes[idx],'page':page_of[idx],'crop':f'crop_{idx}.jpg' if save_crops else None}}
+        # Numeric values: re-recognize several ways and vote, to fix digit misreads
+        if numeric_refine:
+            def _norm_num(v):
+                s=str(v or '').strip()
+                if not re.fullmatch(r'[\d\s\u00A0.,\-₸$]+', s) or not any(ch.isdigit() for ch in s): return None
+                return ''.join(ch for ch in s if ch in '0123456789.,-')
+            def _otsu6(c):
+                try:
+                    import cv2
+                    g=cv2.cvtColor(c,cv2.COLOR_BGR2GRAY) if len(c.shape)==3 else c
+                    r=cv2.resize(g,(g.shape[1]*6,g.shape[0]*6),interpolation=cv2.INTER_CUBIC)
+                    _,th=cv2.threshold(r,0,255,cv2.THRESH_BINARY+cv2.THRESH_OTSU)
+                    return cv2.cvtColor(th,cv2.COLOR_GRAY2BGR)
+                except Exception:
+                    return c
+            num_cands={idx:[] for idx in numeric_refine}
+            for idx in numeric_refine:
+                orig=_norm_num(text_by_idx.get(idx))
+                if orig is not None: num_cands[idx].append((orig,float(scores_by_idx.get(idx,0.0))))
+                if idx in refined_tiny:
+                    t,s=refined_tiny[idx]; nt=_norm_num(t)
+                    if nt is not None: num_cands[idx].append((nt,s))
+            try:
+                num_engine=_get_numeric_engine()
+            except Exception:
+                num_engine=None
+            for start in range(0,len(numeric_refine),12):
+                batch=numeric_refine[start:start+12]
+                imgs=[crops[i] for i in batch]
+                txts=[]; scores=[]
+                if num_engine is not None:
+                    try:
+                        rec_res=num_engine.recognize_txt(imgs)
+                        if rec_res.txts is not None: txts=list(rec_res.txts)
+                        if rec_res.scores is not None: scores=list(rec_res.scores)
+                    except Exception:
+                        pass
+                for j,idx in enumerate(batch):
+                    if j<len(txts):
+                        nt=_norm_num(txts[j])
+                        if nt is not None: num_cands[idx].append((nt,float(scores[j]) if j<len(scores) else 0.0))
+                # tiny model on binarized 6x crops
+                otxts=[]; oscores=[]
+                try:
+                    base_eng=_get_base_engine()
+                    rec_res=base_eng.recognize_txt([_otsu6(c) for c in imgs])
+                    if rec_res.txts is not None: otxts=list(rec_res.txts)
+                    if rec_res.scores is not None: oscores=list(rec_res.scores)
+                except Exception:
+                    pass
+                for j,idx in enumerate(batch):
+                    if j<len(otxts):
+                        nt=_norm_num(otxts[j])
+                        if nt is not None: num_cands[idx].append((nt,float(oscores[j]) if j<len(oscores) else 0.0))
+            for idx in numeric_refine:
+                cands=num_cands.get(idx) or []
+                if not cands: continue
+                groups={}
+                for t,s in cands:
+                    g=groups.setdefault(t,{'n':0,'max':0.0})
+                    g['n']+=1; g['max']=max(g['max'],s)
+                best=max(groups.items(), key=lambda kv:(kv[1]['n'], kv[1]['max']))[0]
+                orig=_norm_num(text_by_idx.get(idx))
+                if best==orig: continue
+                pidx=pos_by_idx.get(idx)
+                if pidx is None: continue
+                bscore=groups[best]['max']
+                yield {'type':'correction','index':pidx,'page':page_of[idx],
+                       'block':{'text':best,'score':bscore,'box':local_boxes[idx],'page':page_of[idx],'crop':f'crop_{idx}.jpg' if save_crops else None}}
         yield {'type':'done','total':total}
 
 def _allowed():

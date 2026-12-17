@@ -737,6 +737,17 @@ function parseOcrToRows(blocks){
 
     }
 
+    // if OCR gave diff but actual-book disagrees, fix a single-digit misread in actual/book
+    if(row.actual!=='' && row.book!=='' && row.diff!==''){
+      const a=parseFloat(row.actual), b=parseFloat(row.book), d=parseFloat(row.diff);
+      if(isFinite(a)&&isFinite(b)&&isFinite(d) && Math.abs((a-b)-d)>1e-6){
+        const oneDigitDiff=(x,y)=>{ const sx=String(parseFloat(x.toFixed(6))), sy=String(parseFloat(y.toFixed(6))); if(sx.length!==sy.length) return false; let n=0; for(let i=0;i<sx.length;i++) if(sx[i]!==sy[i]) n++; return n===1; };
+        const wantA=parseFloat((b+d).toFixed(6)), wantB=parseFloat((a-d).toFixed(6));
+        if(oneDigitDiff(a,wantA)) row.actual=String(wantA);
+        else if(oneDigitDiff(b,wantB)) row.book=String(wantB);
+      }
+    }
+
     // compute diff from actual-book (source of truth)
 
     if(row.actual!=='' && row.book!==''){
