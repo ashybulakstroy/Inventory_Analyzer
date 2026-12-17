@@ -6,6 +6,7 @@ __pycache__/
 logs/
 *.sqlite3
 data/output/*.sqlite3
+data/input/
 *.log
 revpage.html
 revpage_new.html
