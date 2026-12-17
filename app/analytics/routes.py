@@ -72,16 +72,24 @@ def analytics_revisions():
         extra=sum((r['amount'] for r in rows if r['amount']>0),Decimal(0))
         positions=len(rows); discrepancies=sum(r['diff']!=0 for r in rows)
         shortage_positions=sum(1 for r in rows if r['diff']<0); extra_positions=sum(1 for r in rows if r['diff']>0)
+        result,status=revision_outcome(shortage,extra)
         items.append({
             'id':rev['id'],'source':rev['source'],'number':rev['number'],'date':rev['date'],
             'warehouse':rev['warehouse'],'group':rev['group_name'],
             'positions':positions,'qty':str(qty),'discrepancies':discrepancies,
             'shortage_positions':shortage_positions,'extra_positions':extra_positions,
             'goods_sum':str(goods),'shortage':str(shortage),'extra':str(extra),
+            'result':str(result),'status':status,
         })
         totals['revisions']+=1; totals['positions']+=positions; totals['qty']+=qty; totals['discrepancies']+=discrepancies; totals['shortage_positions']+=shortage_positions; totals['extra_positions']+=extra_positions
         totals['goods_sum']+=goods; totals['shortage']+=shortage; totals['extra']+=extra
     return {'revisions':items,'totals':{k:(str(v) if isinstance(v,Decimal) else v) for k,v in totals.items()}}
+
+def revision_outcome(shortage, extra):
+    """Net revision result (extra - shortage) and its status for row highlighting."""
+    result=extra-shortage
+    status='positive' if result>0 else ('negative' if result<0 else 'zero')
+    return result,status
 
 @router.get('/product-verify')
 def product_verify(q:str=''):

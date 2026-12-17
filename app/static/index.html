@@ -45,11 +45,34 @@
 .legend{display:flex;flex-direction:column;gap:7px;font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
 
 .rev-table td.num,.rev-table th.num{text-align:right;white-space:nowrap}
+.manager-structure{max-width:460px;margin-bottom:16px}
+.manager-structure .chart-card{display:block;color:inherit;text-decoration:none}
+.wh-name{font-weight:700}
+.rev-hist-row.neg-row{background:#f8b0b0}
+.rev-hist-row.pos-row{background:#e4f5eb}
+.rev-hist-table{table-layout:fixed}
+.rev-hist-table th:nth-child(1),.rev-hist-table td:nth-child(1){width:320px}
+.rev-hist-table th:nth-child(2),.rev-hist-table td:nth-child(2){width:110px}
+.rev-hist-table th:nth-child(4),.rev-hist-table td:nth-child(4){width:120px}
+.rev-hist-table th:nth-child(5),.rev-hist-table td:nth-child(5){width:80px}
+.rev-hist-table th:nth-child(1),.rev-hist-table td:nth-child(1),
+.rev-hist-table th:nth-child(2),.rev-hist-table td:nth-child(2){font-size:18px}
+.rev-hist-table th:nth-child(4),.rev-hist-table td:nth-child(4),
+.rev-hist-table th:nth-child(5),.rev-hist-table td:nth-child(5){color:#94a3b8}
+.rev-hist-table td:nth-child(5) a{color:inherit;text-decoration:none;font-weight:600}
 #revTitle{font-size:45px}
 #revPage h3{font-size:35px}
 #revPage > div.muted{font-size:30px}
 #revPage .rev-table thead th{font-size:30px}
 
+.report-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin-bottom:20px}
+.report-card h3{margin:0 0 6px;font-size:18px}
+.report-filters{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin:12px 0}
+.report-filters label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#64748b}
+.report-filters input,.report-filters select{margin:0;min-width:170px;background:white}
+.report-filters button{margin:0}
+.report-table td.num,.report-table th.num{text-align:right;white-space:nowrap}
+.report-table tr.report-total-row td{font-weight:700;border-top:2px solid #cbd5e1;background:#f1f5f9}
 .rev-links{display:flex;flex-direction:column;gap:7px;margin-top:16px}
 
 .rev-link{color:#175d87;text-decoration:none;padding:8px 10px;border:1px solid #dbe7f3;border-radius:8px;background:#f8fbff}
@@ -144,6 +167,28 @@
 
 </div>
 
+<!-- Block №3: Revision history (open by default) -->
+
+<div class="collapsible" id="blockManager">
+
+  <div class="collapsible-header" data-target="managerContent">
+
+    <span class="collapsible-title">№3 История ревизий</span>
+
+    <span class="collapsible-icon open">▼</span>
+
+  </div>
+
+  <div class="collapsible-content open" id="managerContent">
+
+    <div id="managerStructure" class="manager-structure"></div>
+
+    <div id="revisionHistory" class="muted">Загрузка…</div>
+
+  </div>
+
+</div>
+
 
 
 </section>
@@ -217,6 +262,30 @@
 <div id="verifyResult"></div></section>
 
 <section data-page="/reporting"><h2>Отчёты</h2>
+
+<div class="report-card">
+
+  <h3>Склад и Месяц</h3>
+
+  <p class="muted">Итоги ревизий выбранного склада по месяцам за указанный период.</p>
+
+  <div class="report-filters">
+
+    <label>Склад<select id="reportWarehouse"><option value="">Загрузка…</option></select></label>
+
+    <label>Период с<input id="reportFrom" type="date"></label>
+
+    <label>по<input id="reportTo" type="date"></label>
+
+    <button id="reportBuild" type="button">Сформировать</button>
+
+  </div>
+
+  <div id="reportResult" class="muted">Загрузка…</div>
+
+</div>
+
+<h3>Файлы отчётов</h3>
 
 <p class="muted">Сгенерированные офлайн-отчёты из папки <code>reports/</code>.</p>
 
@@ -326,28 +395,52 @@ function parseOcrToRows(blocks){
 
   const mDate=all.match(/(\d{2})\.(\d{2})\.(\d{4})/); if(mDate) meta.date=`${mDate[3]}-${mDate[2]}-${mDate[1]}`;
 
-  const mWh=all.match(/(?:^|\n)Склад\s*[:\-]?\s*([А-ЯA-Z][^\n]*)/i); if(mWh) meta.warehouse=mWh[1].replace(/Страница.*/i,'').trim();
+  // Header: 1) "Отчет по инвентаризации", 2) "Ведомость инвентаризации №... от ...",
+  // 3) имя склада — третья строка сверху (в развороте — на левой странице). Берём строку как есть.
 
-  if(!meta.warehouse){
+  const hlines=[];
 
-    const hdr=items.find(i=>i.text.toLowerCase()==='товар'); const hy=hdr?hdr.y:170;
+  for(const it of [...items].sort((a,b)=>a.y-b.y||a.x-b.x)){
 
-    const lc=items.filter(i=>i.x<220 && i.y>50 && i.y<hy-5 && !/^(отчет|ведомост|напечатано|дата|склад|товар)/i.test(i.text) && !/^\d{2}\.\d{2}\.\d{4}$/.test(i.text) && !/^\d{2}:\d{2}(?::\d{2})?$/.test(i.text)).sort((a,b)=>a.y-b.y)[0];
+    let line=hlines.find(l=>Math.abs(l.cy-it.cy)<=Math.max(8,Math.min(l.h,it.h)*0.5));
 
-    if(lc) meta.warehouse=lc.text.trim();
+    if(!line){ line={cy:it.cy,h:it.h,items:[]}; hlines.push(line); }
+
+    line.items.push(it); line.cy=(line.cy*(line.items.length-1)+it.cy)/line.items.length; line.h=Math.max(line.h,it.h);
 
   }
 
-  // group: prefer line with "этаж/группа/отдел" near top, but not "Склад"
+  for(const l of hlines) l.items.sort((a,b)=>a.x-b.x);
 
-  const gCand=items.filter(i=>/этаж|группа|отдел/i.test(i.text) && !/склад/i.test(i.text)).sort((a,b)=>a.y-b.y)[0];
+  hlines.sort((a,b)=>a.cy-b.cy);
 
-  if(gCand) meta.group=gCand.text.trim();
-  if(!meta.group){
-    const hdr=items.find(i=>i.text.toLowerCase()==='товар'); const hy=hdr?hdr.y:170;
-    const lc=items.filter(i=>i.x<220 && i.y>50 && i.y<hy-5 && !/^(отчет|ведомост|напечатано|дата|склад|товар)/i.test(i.text) && !/^\d{2}\.\d{2}\.\d{4}$/.test(i.text) && !/^\d{2}:\d{2}(?::\d{2})?$/.test(i.text)).sort((a,b)=>a.y-b.y)[0];
-    if(lc) meta.group=lc.text.trim();
+  const lineText=l=>l.items.map(i=>i.text).join(' ').trim();
+
+  let whLine=null;
+
+  const titleIdx=hlines.findIndex(l=>/ведомост/i.test(lineText(l)));
+
+  if(titleIdx>=0) whLine=hlines[titleIdx+1]||null;
+
+  else { const otchIdx=hlines.findIndex(l=>/отч[её]т\s+по\s+инвентаризации/i.test(lineText(l))); if(otchIdx>=0) whLine=hlines[otchIdx+2]||null; }
+
+  if(whLine){
+
+    const wt=whLine.items.filter(i=>!/^[\d\s.,:;№-]+$/.test(i.text)).map(i=>i.text).join(' ').trim();
+
+    if(wt && !/^(напечатано|описание|олисание|огисание|описение|дата)\b/i.test(wt)) meta.warehouse=wt;
+
   }
+
+  // group: поле слева под шапкой (например "МАСЛОСТОЙКИЙ РУКАВ"), выше заголовка таблицы "Товар"
+
+  const hdr=items.find(i=>i.text.toLowerCase()==='товар'); const hy=hdr?hdr.y:170;
+
+  const left=items.filter(i=>i.x<220 && i.y>50 && i.y<hy-5 && !/^(отчет|ведомост|напечатано|дата|склад|товар|описание|олисание|огисание|описение)/i.test(i.text) && !/^\d{2}\.\d{2}\.\d{4}$/.test(i.text) && !/^\d{2}:\d{2}(?::\d{2})?$/.test(i.text)).sort((a,b)=>a.y-b.y);
+
+  const gItem=left.find(i=>i.text.trim()!==meta.warehouse);
+
+  if(gItem) meta.group=gItem.text.trim();
 
   const norm=s=>String(s||'').replace(/[\s\u00A0]/g,'').replace(',','.');
 
@@ -908,7 +1001,7 @@ function fmtMoney(v){const n=parseNum(v); return isFinite(n)?formatPrice(n)+' �
 
 function svgNode(tag,attrs){const n=document.createElementNS('http://www.w3.org/2000/svg',tag); for(const [k,v] of Object.entries(attrs||{})) n.setAttribute(k,v); return n;}
 
-function renderDonut(data){
+function renderDonut(data,opts){
 
   const total=data.reduce((s,d)=>s+Math.max(0,parseNum(d.value)||0),0);
 
@@ -938,7 +1031,9 @@ function renderDonut(data){
 
   const legend=document.createElement('div'); legend.className='legend';
 
-  for(const d of data){const v=Math.max(0,parseNum(d.value)||0); const row=document.createElement('div'); const dot=document.createElement('span'); dot.className='dot'; dot.style.background=d.color; row.append(dot,d.label+': '+fmtMoney(v)+' ('+(total?(v/total*100).toFixed(1):'0')+'%)'); legend.append(row);}
+  const intOnly=opts&&opts.intOnly;
+
+  for(const d of data){const v=Math.max(0,parseNum(d.value)||0); const row=document.createElement('div'); const dot=document.createElement('span'); dot.className='dot'; dot.style.background=d.color; row.append(dot,d.label+': '+(intOnly?fmtMoney(Math.trunc(v)):fmtMoney(v))+' ('+(total?(v/total*100).toFixed(1):'0')+'%)'); legend.append(row);}
 
   wrap.append(legend); return wrap;
 
@@ -1052,11 +1147,77 @@ function renderDashboard(revs,t){
 
   const c3=document.createElement('a'); c3.className='chart-card'; c3.href='/analytics#overstocksAnalytics'; c3.style.textDecoration='none'; c3.style.color='inherit'; c3.style.display='block'; c3.append(el('h3','Структура суммы товаров'));
 
-  const goods=parseNum(t.goods_sum)||0, short=parseNum(t.shortage)||0, extra=parseNum(t.extra)||0;
+  const short=parseNum(t.shortage)||0, extra=parseNum(t.extra)||0;
 
   c3.append(renderDonut([{label:'Потери',value:short,color:'#d64545'},{label:'Излишки',value:extra,color:'#1f9d6e'}]));
 
   cg.append(c1,c1q,c2,c3); box.append(cg);
+
+}
+
+function renderManagerStructure(t){
+
+  const box=$('managerStructure'); if(!box) return; box.replaceChildren();
+
+  const short=parseNum(t.shortage)||0, extra=parseNum(t.extra)||0;
+
+  const card=document.createElement('a'); card.className='chart-card'; card.href='/analytics#overstocksAnalytics';
+
+  card.append(el('h3','Структура суммы товаров'));
+
+  card.append(renderDonut([{label:'Потери',value:short,color:'#d64545'},{label:'Излишки',value:extra,color:'#1f9d6e'}],{intOnly:true}));
+
+  box.append(card);
+
+}
+
+function renderRevisionHistory(revs){
+
+  const box=$('revisionHistory'); if(!box) return; box.replaceChildren();
+
+  if(!revs.length){ box.append(el('p','Нет сохранённых ревизий.')); return; }
+
+  const tbl=document.createElement('table'); tbl.className='rev-table rev-hist-table';
+
+  const thead=document.createElement('thead'); const trh=document.createElement('tr');
+
+  ['Склад','Сумма ₸','','Дата','Номер'].forEach((h,i)=>{ const th=el('th',h); if(i===1) th.className='num'; if(i===2) th.setAttribute('aria-hidden','true'); trh.append(th); });
+
+  thead.append(trh); tbl.append(thead);
+
+  const tb=document.createElement('tbody');
+
+  for(const r of revs){
+
+    const result=parseNum(r.result); const res=isFinite(result)?result:(parseNum(r.extra)||0)-(parseNum(r.shortage)||0);
+
+    const tr=document.createElement('tr'); tr.className='rev-hist-row '+(res<0?'neg-row':res>0?'pos-row':''); tr.style.cursor='pointer'; tr.title='Нажмите для подробностей';
+
+    tr.addEventListener('click',()=>{ window.location.href='/rev?revision='+encodeURIComponent(r.id); });
+
+    const cells=[r.warehouse||'—', formatPrice(Math.trunc(res)), '', r.date||'', r.number??''];
+
+    cells.forEach((v,i)=>{
+
+      const td=el('td',v??'');
+
+      if(i===0) td.classList.add('wh-name');
+
+      if(i===1) td.className='num';
+
+      if(i===2) td.setAttribute('aria-hidden','true');
+
+      if(i===4){ td.replaceChildren(); const a=document.createElement('a'); a.href='/rev?revision='+encodeURIComponent(r.id); a.textContent=v??''; a.style.cssText='color:inherit;text-decoration:none;font-weight:600'; a.addEventListener('click',e=>e.stopPropagation()); td.append(a); }
+
+      tr.append(td);
+
+    });
+
+    tb.append(tr);
+
+  }
+
+  tbl.append(tb); box.append(tbl);
 
 }
 
@@ -1329,7 +1490,7 @@ async function loadDashboard(){
 
     const d=await api('/api/analytics/revisions'); const revs=d.revisions||[];
 
-    renderDashboard(revs,d.totals||{}); renderRevTable(revs); renderRecentRevs(revs);
+    renderDashboard(revs,d.totals||{}); renderManagerStructure(d.totals||{}); renderRevisionHistory(revs); renderRevTable(revs); renderRecentRevs(revs);
 
     // Load interesting events
 
@@ -1475,11 +1636,11 @@ function initCollapsible(){
 
 }
 
-// Make sure blocks are collapsed by default except Block №1
+// Make sure blocks are collapsed by default except Block №1 and Block №3
 
 function initBlockDefaults(){
 
-  // Block №1 is open by default (already has .open class)
+  // Block №1 and Block №3 are open by default (already have .open class)
 
   // Block №2 and others are collapsed by default (no .open class)
 
@@ -1597,6 +1758,78 @@ function renderVerify(d){
 }
 
 async function loadReports(){const list=await api('/api/reporting/list'); const ul=$('reportList'); if(ul) ul.replaceChildren(...(list.length?list.map(n=>el('li',n)):[el('li','Нет отчётов')]));}
+
+function fmtIsoDateRu(iso){const p=String(iso||'').split('-'); return p.length===3?p[2]+'.'+p[1]+'.'+p[0]:String(iso||'');}
+
+let reportWarehouses=[];
+
+function applyReportWarehousePeriod(){
+  const sel=$('reportWarehouse'); if(!sel) return;
+  const w=reportWarehouses.find(x=>x.warehouse===sel.value); if(!w) return;
+  if(w.date_min && $('reportFrom')) $('reportFrom').value=w.date_min;
+  if(w.date_max && $('reportTo')) $('reportTo').value=w.date_max;
+}
+
+function renderWarehouseMonthReport(d){
+  const box=$('reportResult'); if(!box) return;
+  box.className=''; box.replaceChildren();
+  const meta=el('p','Склад: '+(d.warehouse||'—')+' · Период: '+fmtIsoDateRu(d.date_from)+' — '+fmtIsoDateRu(d.date_to));
+  meta.className='muted'; meta.style.marginTop='0'; box.append(meta);
+  const months=d.months||[];
+  if(!months.length){ box.append(el('p','За выбранный период ревизий по этому складу нет.')); return; }
+  const tbl=document.createElement('table'); tbl.className='rev-table report-table';
+  const thead=document.createElement('thead'); const trh=document.createElement('tr');
+  ['Месяц','Ревизий','Позиций','Расхождений','Сумма товаров ₸','Недостача ₸','Излишки ₸','Итог ₸'].forEach((h,i)=>{ const th=el('th',h); if(i>=1) th.className='num'; trh.append(th); });
+  thead.append(trh); tbl.append(thead);
+  const tb=document.createElement('tbody');
+  const addRow=(m,isTotal)=>{
+    const tr=document.createElement('tr'); if(isTotal) tr.className='report-total-row';
+    const vals=[isTotal?'Итого':(m.label||m.month||''), m.revisions??0, m.positions??0, m.discrepancies??0, formatPrice(m.goods_sum), formatPrice(m.shortage), formatPrice(m.extra), formatPrice(m.result)];
+    vals.forEach((v,i)=>{
+      const td=el('td',v??'');
+      if(i>=1) td.className='num';
+      if(i===7){ const n=parseNum(m.result); if(isFinite(n)&&n<0) td.classList.add('neg'); else if(isFinite(n)&&n>0) td.classList.add('pos'); }
+      tr.append(td);
+    });
+    tb.append(tr);
+  };
+  for(const m of months) addRow(m,false);
+  addRow(d.totals||{},true);
+  tbl.append(tb); box.append(tbl);
+}
+
+async function buildWarehouseMonthReport(){
+  const box=$('reportResult'); if(!box) return;
+  const whSel=$('reportWarehouse'), fromEl=$('reportFrom'), toEl=$('reportTo');
+  const warehouse=whSel?whSel.value:''; const from=fromEl?fromEl.value:''; const to=toEl?toEl.value:'';
+  if(!warehouse){ box.className='muted'; box.textContent='Выберите склад.'; return; }
+  if(!from||!to){ box.className='muted'; box.textContent='Укажите период: даты «с» и «по».'; return; }
+  if(from>to){ box.className='muted'; box.textContent='Дата начала периода не может быть позже даты окончания.'; return; }
+  const btn=$('reportBuild'); if(btn) btn.disabled=true;
+  box.className='muted'; box.textContent='Формирование отчёта…';
+  try{
+    const p=new URLSearchParams({warehouse:warehouse,date_from:from,date_to:to});
+    const d=await api('/api/reporting/warehouse-monthly?'+p.toString());
+    renderWarehouseMonthReport(d);
+  }catch(e){ box.className='muted'; box.textContent='Ошибка: '+e.message; }
+  finally{ if(btn) btn.disabled=false; }
+}
+
+async function initWarehouseMonthReport(){
+  const sel=$('reportWarehouse'); if(!sel) return;
+  const box=$('reportResult');
+  try{
+    const d=await api('/api/reporting/warehouses');
+    reportWarehouses=d.warehouses||[];
+    sel.replaceChildren(new Option('Выберите склад',''),...reportWarehouses.map(w=>new Option(w.warehouse+(w.revisions?' ('+w.revisions+')':''),w.warehouse)));
+    if(!reportWarehouses.length){ if(box){ box.className='muted'; box.textContent='Нет сохранённых ревизий.'; } return; }
+    sel.value=reportWarehouses[0].warehouse;
+    applyReportWarehousePeriod();
+    sel.onchange=()=>{ applyReportWarehousePeriod(); buildWarehouseMonthReport(); };
+    const btn=$('reportBuild'); if(btn) btn.onclick=()=>buildWarehouseMonthReport();
+    await buildWarehouseMonthReport();
+  }catch(e){ if(box){ box.className='muted'; box.textContent='Ошибка: '+e.message; } }
+}
 
 async function loadHealth(){
 
@@ -2060,7 +2293,7 @@ if(['/', '/import','/monitoring','/analytics'].includes(page)) init().catch(e=>c
 
 if(page==='/monitoring') loadHealth().catch(()=>{});
 
-if(page==='/reporting') loadReports().catch(()=>{});
+if(page==='/reporting'){ loadReports().catch(()=>{}); initWarehouseMonthReport().catch(e=>{const b=$('reportResult'); if(b){ b.className='muted'; b.textContent='Ошибка: '+e.message; }}); }
 
 // Show /rev section when revision is requested via query string
 if(new URLSearchParams(location.search).has('revision')){
