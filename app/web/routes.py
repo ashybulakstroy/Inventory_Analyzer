@@ -1,3 +1,4 @@
+from app.catalog import Catalog
 from pathlib import Path
 import json,hashlib,sqlite3,base64,time
 from datetime import date
@@ -80,7 +81,8 @@ def import_revision(payload:dict):
             cur=c.execute('INSERT INTO revisions(source,digest,number,date,warehouse,group_name,rows) VALUES(?,?,?,?,?,?,?)',
                 (p.name,digest,payload['number'],day,payload['warehouse'],payload['group'],json.dumps(rows,default=str,ensure_ascii=False)))
             rev_id=cur.lastrowid
-            for r in rows: upsert_product(c, r)
+            catalog = Catalog(c)
+            for r in rows: upsert_product(c, r, catalog)
         training_type=str(payload.get('document_type') or 'inventory').strip() or 'inventory'
         try:
             archived=archive_file(p.name)
@@ -136,3 +138,14 @@ def products(q:str=''):
     if qq:
         items=[p for p in items if qq in (' '.join(str(p.get(k,'') or '') for k in ('name_upper','sku','barcode'))).upper()]
     return items
+
+
+@router.post('/match-products')
+def match_products(rows: list[dict]):
+    with db() as c:
+        catalog = Catalog(c)
+    results = []
+    for row in rows:
+        status, pid, changes = catalog.match(row)
+        results.append(dict(status=status, product_id=pid, changes=changes))
+    return results

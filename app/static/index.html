@@ -331,11 +331,11 @@ async function api(url,opts){const r=await fetch(url,opts); const t=await r.text
 
 function cards(id,s){const n=$(id); if(!n) return; /* IE/old Edge fallback: clear children */ if(n.replaceChildren){n.replaceChildren();} else {while(n.firstChild){n.removeChild(n.firstChild);} } const rows=[{k:'Недостача',v:(s.shortage??'0')+' ₸'},{k:'Излишки',v:(s.extra??'0')+' ₸'},{k:'Позиций',v:String(s.positions??0)},{k:'Расхождений',v:String(s.discrepancies??0)}]; for(const {k,v} of rows){const x=el('div',k); const b=el('strong',String(v)); x.append(b); n.append(x);}}
 
-function addRow(r={}){const tr=document.createElement('tr'); const keys=['row_no','name','sku','barcode','actual','book','diff','price']; const widths={row_no:'52px',name:'260px',sku:'90px',barcode:'130px',actual:'80px',book:'80px',diff:'80px',price:'110px'}; for(const k of keys){const td=document.createElement('td'); const inp=document.createElement('input'); inp.value=k==='price'?formatPrice(r[k]):(k==='book'?formatQty(r[k]):(r[k]??'')); inp.dataset.k=k; inp.style.width=widths[k]; if(k!=='name'&&k!=='row_no') inp.inputMode='decimal'; if(k==='price'){ inp.style.textAlign='right'; inp.addEventListener('blur',()=>{inp.value=formatPrice(inp.value); calcTotals();}); } if(k==='book') inp.addEventListener('blur',()=>{inp.value=formatQty(inp.value); calcTotals();}); td.append(inp); tr.append(td);} const td=document.createElement('td'); const b=document.createElement('button'); b.type='button'; b.textContent='×'; b.onclick=()=>{tr.remove(); calcTotals();}; td.append(b); tr.append(td); $('editRows').append(tr);}
+function addRow(r={}){const tr=document.createElement('tr'); const keys=['row_no','name','sku','barcode','actual','book','diff','price']; const widths={row_no:'52px',name:'260px',sku:'90px',barcode:'130px',actual:'80px',book:'80px',diff:'80px',price:'110px'}; for(const k of keys){const td=document.createElement('td'); const inp=document.createElement('input'); inp.value=k==='price'?formatPrice(r[k]):(k==='book'?formatQty(r[k]):(r[k]??'')); inp.dataset.k=k; inp.style.width=widths[k]; if(k!=='name'&&k!=='row_no') inp.inputMode='decimal'; if(k==='price'){ inp.style.textAlign='right'; inp.addEventListener('blur',()=>{inp.value=formatPrice(inp.value); calcTotals();}); } if(k==='book') inp.addEventListener('blur',()=>{inp.value=formatQty(inp.value); calcTotals();}); td.append(inp); tr.append(td);} const td=document.createElement('td'); const b=document.createElement('button'); b.type='button'; b.textContent='×'; b.onclick=()=>{tr.remove(); calcTotals();}; td.append(b); tr.append(td); tr.retryCheck=r.retry_check; markCatalog(tr,r.catalog_check); markName(tr,r.name_check); markCodes(tr,r); $('editRows').append(tr);}
 
 function clearRows(){const n=$('editRows'); if(n) { if(n.replaceChildren){n.replaceChildren();} else {while(n.firstChild){n.removeChild(n.firstChild);} } } calcTotals();}
 
-function readRows(){return [...document.querySelectorAll('#editRows tr')].map(tr=>{const o={}; tr.querySelectorAll('input').forEach(i=>o[i.dataset.k]=i.value.trim()); return o;}).filter(o=>['name','sku','barcode','actual','book','diff','price'].some(k=>(o[k]||'')!==''));}
+function readRows(){return [...document.querySelectorAll('#editRows tr')].map(tr=>{const o={}; if(tr.retryCheck) o.retry_check=tr.retryCheck; if(tr.nameCheck) o.name_check=tr.nameCheck; if(tr.catalogCheck) o.catalog_check=tr.catalogCheck; tr.querySelectorAll('input').forEach(i=>o[i.dataset.k]=i.value.trim()); return o;}).filter(o=>['name','sku','barcode','actual','book','diff','price'].some(k=>(o[k]||'')!==''));}
 
 let ocrRunning=false; let currentProcessingId='';
 
@@ -385,7 +385,7 @@ function boxOf(b){const xs=b.map(p=>p[0]), ys=b.map(p=>p[1]); return {x:Math.min
 
 function parseOcrToRows(blocks){
 
-  const items=(blocks||[]).map(b=>{const bb=(b.box&&b.box.length)?b.box:[[0,0],[1,0],[1,1],[0,1]]; return {text:String(b.text||'').trim(), ...boxOf(bb), score:b.score||0};}).filter(b=>b.text);
+  const items=(blocks||[]).map(b=>{const bb=(b.box&&b.box.length)?b.box:[[0,0],[1,0],[1,1],[0,1]]; return {text:String(b.text||'').trim(), ...boxOf(bb), absolute:b.abs_box, score:b.score||0};}).filter(b=>b.text);
 
   const all=items.map(i=>i.text).join('\n');
 
@@ -640,7 +640,7 @@ function parseOcrToRows(blocks){
 
     if(!rest.length) continue;
 
-    let row={row_no: rowNo??'', name:'',sku:'',barcode:'',actual:'',book:'',diff:'',price:''};
+    let row={_cy:l.cy,row_no: rowNo??'', name:'',sku:'',barcode:'',actual:'',book:'',diff:'',price:''};
 
     if(cols && cols.name!==null){
 
@@ -698,6 +698,10 @@ function parseOcrToRows(blocks){
         }
 
         if((target==='sku'||target==='barcode') && /[0-9]/.test(ttrim)) hasCodeItem=true;
+        if(it.absolute && ['sku','barcode'].includes(target)){
+          const b=boxOf(it.absolute);
+          (row._boxes??={})[target]=row[target]?null:[b.x,b.y,b.x2,b.y+b.h].map(Math.round);
+        }
         row[target]=(row[target]?row[target]+' ':'')+it.text;
 
       }
@@ -975,6 +979,7 @@ function parseDocument(blocks, allowIncomplete=false){
 
     const res=parseOcrToRows(pg.blocks);
 
+    for(const row of res.rows) row._page=pg.page;
     rows.push(...res.rows);
 
     for(const k of ['number','date','warehouse','group']){
@@ -1981,46 +1986,216 @@ const showBtn=$('show'); if(showBtn) showBtn.onclick=()=>{ const prev=$('preview
 
 const addBtn=$('addRow'); if(addBtn) addBtn.onclick=()=>addRow();
 
-function verifyWithCatalog(row, products){
+function dimensions(name){
+  return (name.toUpperCase().replace(/\s/g,'').match(/Ø|\d+|(?<=\d)[*.,/×-](?=\d)/g)||[]).join('|');
+}
 
-  if(!products || !products.length) return false;
-
-  const norm=v=>String(v??'').trim().replace(/\s+/g,' ');
-
-  const barcode=norm(row.barcode).replace(/\D/g,'');
-
-  const sku=norm(row.sku).toUpperCase();
-
-  const name=norm(row.name).toUpperCase();
-
-  // price is never used as an identifier: only barcode, sku and name match a product
-
-  let p=null;
-
-  if(barcode) p=products.find(x=>norm(x.barcode).replace(/\D/g,'')===barcode);
-
-  if(!p && sku) p=products.find(x=>norm(x.sku).toUpperCase()===sku);
-
-  if(!p && name){
-
-    const byName=products.filter(x=>norm(x.name_upper||x.name).toUpperCase()===name);
-
-    if(byName.length===1) p=byName[0];
-
+function combineNames(rows,cells){
+  for(const row of rows){
+    const cell=cells.find(c=>c.page===row._page && row._cy>=c.top && row._cy<c.bottom);
+    for(const [j,k] of ['sku','barcode'].entries()){
+      const grid=cell?.codes?.[j], box=row._boxes?.[k];
+      if(grid && box && grid[0]<(box[0]+box[2])/2 && (box[0]+box[2])/2<grid[2]){
+        row._boxes[k]=grid;
+        (row._ruled??={})[k]=true;
+      }
+    }
+    if(!cell || !row.name || !cell.text) continue;
+    const original=row.name, next=cell.text.trim();
+    const audit=row.name_check={original, bounds:cell.bounds, candidate:next, raw:cell.raw, score:cell.score};
+    if(original===next) continue;
+    // A diameter sign is frequently read as a leading zero or eight.
+    if(original.includes('Ø') && !next.includes('Ø') &&
+       original.replace(/Ø/g,'8').replace(/\s/g,'')===next.replace(/\s/g,'')) continue;
+    if(dimensions(original)!==dimensions(next)){
+      audit.review=true;
+      continue;
+    }
+    const terms=s=>s.toLowerCase().match(/адаптер|отвод|папа|мама|тройник|муфта|кран|труба|врезка|заглушка/g)||[];
+    const before=terms(original), after=terms(next);
+    if(before.some(w=>!after.includes(w))){
+      audit.review=true;
+      continue;
+    }
+    if(cell.score>=0.80 && (after.length>before.length ||
+       original.toLowerCase().replace(/\s/g,'')===next.toLowerCase().replace(/\s/g,'') ||
+       (next.startsWith('ПНД ') && !original.startsWith('ПНД ') && after.length))){
+      row.name=next;
+    }else if(original.toLowerCase().replace(/\s/g,'')!==next.toLowerCase().replace(/\s/g,'')){
+      audit.review=true;
+    }
   }
+}
 
-  if(!p) return false;
+function markName(tr,check){
+  if(!check) return;
+  tr.nameCheck=check;
+  const input=tr.querySelector('[data-k="name"]');
+  if(!check.review && input.value===check.original) return;
+  input.title='Первый проход: '+check.original+'\nПо ячейке: '+check.candidate;
+  input.style.backgroundColor=check.review?'#ffe0b2':'#d4f5df';
+  input.style.color='#19251e';
+  if(check.review){
+    const note=document.createElement('button');
+    note.type='button';
+    note.textContent='Подставить вариант: '+check.candidate;
+    note.title='Проверьте размер по оригиналу перед заменой';
+    note.onclick=()=>{
+      input.value=check.candidate;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+    note.style.display='block';
+    input.after(note);
+    input.addEventListener('input',()=>note.remove(),{once:true});
+  }
+  input.addEventListener('input',()=>{input.style.backgroundColor=''; input.style.color='';},{once:true});
+}
 
-  if(p.barcode) row.barcode=p.barcode;
+async function lookupProducts(rows){
+  return api('/api/web/match-products',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(rows.map(({name,sku,barcode})=>({name,sku,barcode})))
+  });
+}
 
-  if(p.sku) row.sku=p.sku;
+function validBarcode(code){
+  if(!/^(?:\d{8}|\d{12,14})$/.test(code)) return false;
+  return [...code].reverse().reduce((sum,d,i)=>sum+Number(d)*(i%2?3:1),0)%10===0;
+}
 
-  if(p.name) row.name=p.name;
+async function retryDisputes(src,rows,results){
+  const tasks=[];
+  const lengths=rows.filter(r=>/^\d+$/.test(r.sku)).map(r=>r.sku.length).sort((a,b)=>a-b);
+  const typical=lengths.length>=5?lengths[Math.floor(lengths.length/2)]:0;
+  rows.forEach((row,i)=>{
+    const disputed=results[i]?.status==='review';
+    if(row.name_check?.bounds && (row.name_check.review || disputed))
+      tasks.push({i,field:'name',box:row.name_check.bounds});
+    for(const field of ['sku','barcode']){
+      const suspect=field==='sku' ? /^\d+$/.test(row.sku) && row.sku.length<typical :
+        row.barcode && !validBarcode(row.barcode);
+      if(!disputed && !suspect) continue;
+      if(row._boxes?.[field]) tasks.push({i,field,box:row._boxes[field]});
+    }
+  });
+  if(!tasks.length) return '';
+  $('status').textContent='Повторно распознаю спорные ячейки: '+tasks.length;
+  const trial=rows.map(r=>({...r}));
+  for(let start=0;start<tasks.length;start+=96){
+    const batch=tasks.slice(start,start+96);
+    const answers=await api('/api/ocr/retry/'+encodeURIComponent(src),{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(batch.map(t=>({box:t.box,is_name:t.field==='name'})))
+    });
+    batch.forEach(({i,field},j)=>{
+      const value=answers[j], row=rows[i];
+      (row.retry_check??={})[field]={original:row[field],value};
+      if(!value) return;
+      if(field==='name'){
+        const audit=row.name_check;
+        const key=s=>s.toLowerCase().replace(/\s+/g,' ').trim();
+        if(key(value)===key(audit.candidate) || key(value)===key(audit.original)){
+          trial[i].name=value;
+          trial[i]._confirmed=true;
+        }
+      }else if(field==='barcode' ? /^\d{8,14}$/.test(value) : /^[\p{L}\d./_-]+$/u.test(value)){
+        trial[i][field]=value;
+      }
+    });
+  }
+  const verified=await lookupProducts(trial);
+  let changed=0;
+  rows.forEach((row,i)=>{
+    if(!row.retry_check) return;
+    const exact=verified[i].status==='matched';
+    const novel=results[i]?.status==='new' && verified[i].status==='new';
+    if(novel){
+      const code=trial[i].barcode, sku=trial[i].sku;
+      if(row._ruled?.barcode && !validBarcode(row.barcode) && validBarcode(code) &&
+         code.length===row.barcode.length && [...code].filter((d,j)=>d!==row.barcode[j]).length===1){
+        row.barcode=code;
+        changed++;
+      }
+      // Restore only collapsed repeated digits, preserving the sequence of runs.
+      const runs=s=>s.replace(/(\d)\1+/g,'$1');
+      if(row._ruled?.sku && sku.length===typical && row.sku.length<typical &&
+         runs(sku)===runs(row.sku) && validBarcode(row.barcode)){
+        row.sku=sku;
+        changed++;
+      }
+    }
+    if(results[i]?.status==='review' && !exact) return;
+    if(trial[i]._confirmed && (exact || verified[i].status==='new')){
+      if(row.name!==trial[i].name) changed++;
+      row.name=trial[i].name;
+      row.name_check.review=false;
+    }
+    if(exact){
+      for(const k of ['sku','barcode']){
+        if(row[k]!==trial[i][k]) changed++;
+        row[k]=trial[i][k];
+      }
+    }
+  });
+  return ' Повторное OCR: проверено '+tasks.length+', изменено '+changed+'.';
+}
 
-  if(p.price) row.price=p.price;
+async function checkCatalog(rows,src){
+  if(!rows.length) return '';
+  let results, retryText='';
+  try{ results=await lookupProducts(rows); }catch(e){ results=[]; }
+  if(src){
+    try{ retryText=await retryDisputes(src,rows,results); }
+    catch(e){ retryText=' Повторное OCR недоступно: '+e.message; }
+  }
+  if(!results.length || retryText) results=await lookupProducts(rows);
+  const originals=rows.map(({name,sku,barcode})=>({name,sku,barcode}));
+  const counts={matched:0, corrected:0, review:0, new:0};
+  results.forEach((result,i)=>{
+    const row=rows[i];
+    if(result.changes.name && (row.name_check?.review || (row.name && dimensions(row.name)!==dimensions(result.changes.name)))){
+      result.status='review';
+      result.changes={};
+    }
+    counts[result.status]++;
+    Object.assign(rows[i], result.changes, {catalog_check:{...result,original:originals[i]}});
+  });
+  return retryText+' Совпало: '+counts.matched+', исправлено: '+counts.corrected+
+    ', спорных: '+counts.review+', без совпадений: '+counts.new+'.';
+}
 
-  return true;
+function markCodes(tr,row){
+  for(const k of ['sku','barcode']){
+    const retry=row.retry_check?.[k];
+    const changed=retry && retry.original!==row[k];
+    const invalid=k==='barcode' && row[k] && !validBarcode(row[k]);
+    if(!changed && !invalid && !(retry?.value && retry.value!==row[k])) continue;
+    const input=tr.querySelector('[data-k="'+k+'"]');
+    input.style.backgroundColor=changed && !invalid?'#d4f5df':'#ffe0b2';
+    input.style.color='#19251e';
+    input.title=(invalid?'Проверить штрихкод. ':'')+(retry?'Первый проход: '+retry.original+' · Повторное OCR: '+(retry.value||'нет согласия'):'');
+    input.addEventListener('input',()=>{input.style.backgroundColor='';input.style.color='';input.title='';},{once:true});
+  }
+}
 
+function markCatalog(tr,check){
+  if(!check) return;
+  tr.catalogCheck=check;
+  for(const input of tr.querySelectorAll('input')){
+    const field=input.dataset.k;
+    if(!(field in check.original)) continue;
+    if(check.status==='review'){
+      input.style.backgroundColor='#fff0c2';
+      input.title='Спорное совпадение. Сохранено значение OCR.';
+    }else if(field in check.changes){
+      input.style.backgroundColor='#d4f5df';
+      input.title='Исправлено по справочнику. OCR: '+(check.original[field]||'пусто');
+    }else continue;
+    input.style.color='#19251e';
+    input.addEventListener('input',()=>{
+      input.style.backgroundColor=''; input.style.color=''; input.title='';
+    },{once:true});
+  }
 }
 
 async function ocrStream(src, onEvent){
@@ -2126,9 +2301,9 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
     
 
-    const productsPromise=api('/api/web/products').catch(()=>[]);
 
-         const blocks=[]; let scheduled=false; let finished=false; let refining=false; let lastRows=0; currentProcessingId='';
+
+         const blocks=[]; let nameCells=[]; let scheduled=false; let finished=false; let refining=false; let lastRows=0; currentProcessingId='';
 
     const roleNames={single:'одностраничный',start:'начало',continuation:'продолжение',final:'итоги',other:'часть'};
 
@@ -2160,19 +2335,20 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
       else if(ev.type==='block'){
 
-        if(ev.block){ const bi=Number.isInteger(ev.index)?ev.index:blocks.length; blocks[bi]={text:String(ev.block.text||''),score:ev.block.score||0,box:ev.block.box||[],page:Number.isInteger(ev.block.page)?ev.block.page:(Number.isInteger(ev.page)?ev.page:0)}; }
+        if(ev.block){ const bi=Number.isInteger(ev.index)?ev.index:blocks.length; blocks[bi]={text:String(ev.block.text||''),score:ev.block.score||0,abs_box:ev.block.abs_box,box:ev.block.box||[],page:Number.isInteger(ev.block.page)?ev.block.page:(Number.isInteger(ev.page)?ev.page:0)}; }
 
         if(ev.total) p.value=Math.min(100,Math.round((((ev.index||0)+1)/ev.total)*100));
 
         scheduleRender();
 
+      } else if(ev.type==='name_cells'){ nameCells=ev.cells||[];
       } else if(ev.type==='refining'){
 
         refining=true; $('status').textContent='Распознано, уточняю названия базовой моделью… ('+(ev.total||0)+' областей)'; scheduleRender();
 
       } else if(ev.type==='correction'){
 
-        if(Number.isInteger(ev.index) && ev.block){ const cur=blocks[ev.index]||{}; blocks[ev.index]={text:String(ev.block.text||''),score:ev.block.score||0,box:ev.block.box||cur.box||[],page:Number.isInteger(ev.block.page)?ev.block.page:(Number.isInteger(ev.page)?ev.page:(cur.page||0))}; scheduleRender(); }
+        if(Number.isInteger(ev.index) && ev.block){ const cur=blocks[ev.index]||{}; blocks[ev.index]={text:String(ev.block.text||''),score:ev.block.score||0,abs_box:cur.abs_box,box:ev.block.box||cur.box||[],page:Number.isInteger(ev.block.page)?ev.block.page:(Number.isInteger(ev.page)?ev.page:(cur.page||0))}; scheduleRender(); }
 
       } else if(ev.type==='error'){ throw Error(ev.detail||'Ошибка OCR'); }
 
@@ -2184,6 +2360,13 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
     const parsed=parseDocument(d, true);
 
+    combineNames(parsed.rows,nameCells);
+    let catalogText;
+    try { catalogText=await checkCatalog(parsed.rows,src); }
+    catch(e){ catalogText=' Сверка недоступна. Оставлены данные OCR. '+e.message; }
+
+    const checked=parsed.rows.filter(r=>r.name_check);
+    const nameText=checked.length?' По ячейкам сверено '+checked.length+', изменено '+checked.filter(r=>r.name!==r.name_check.original).length+', проверить названия '+checked.filter(r=>r.name_check.review).length+'.':' По ячейкам сверить не удалось.';
     applyOcrMeta(parsed.meta);
 
     clearRows();
@@ -2200,31 +2383,7 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
      tplText=parsed.layout&&parsed.layout.pages.length?(' Шаблон: '+parsed.layout.pages.map(p=>roleNames[p.role]||p.role).join(' + ')+'.'):'';}catch(e){}
 
-    $('status').textContent='Готово: распознано блоков '+(d||[]).length+', строк в таблице '+$('editRows').querySelectorAll('tr').length+'.'+tplText+' Проверьте №/факт/учёт/расх/цена и итоги, затем сохраните.'+(currentProcessingId?' Кейс: '+currentProcessingId:''); const cl=$('caseLine'); if(cl) cl.textContent=currentProcessingId?'Кейс: '+currentProcessingId:'';
-
-    try{
-
-    
-
-      const products=await productsPromise;
-
-      let matched=0;
-
-      if(parsed.rows.length && products.length){
-
-        parsed.rows.forEach(r=>{ if(verifyWithCatalog(r,products)) matched++; });
-
-        if(matched){
-
-          clearRows(); parsed.rows.forEach(r=>addRow(r)); calcTotals(); focusLastRow();
-
-          $('status').textContent='Готово: распознано блоков '+(d||[]).length+', строк в таблице '+$('editRows').querySelectorAll('tr').length+', сверено со справочником: '+matched+'. Проверьте №/факт/учёт/расх/цена и итоги, затем сохраните.'+(currentProcessingId?' Кейс: '+currentProcessingId:''); const cl=$('caseLine'); if(cl) cl.textContent=currentProcessingId?'Кейс: '+currentProcessingId:'';
-
-        }
-
-      }
-
-    }catch(e){}
+    $('status').textContent='Готово: распознано блоков '+(d||[]).length+', строк в таблице '+$('editRows').querySelectorAll('tr').length+'.'+tplText+nameText+catalogText+' Проверьте №/факт/учёт/расх/цена и итоги, затем сохраните.'+(currentProcessingId?' Кейс: '+currentProcessingId:''); const cl=$('caseLine'); if(cl) cl.textContent=currentProcessingId?'Кейс: '+currentProcessingId:'';
 
   }catch(e){ $('status').textContent='Ошибка OCR: '+e.message; }
 

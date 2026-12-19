@@ -10,6 +10,7 @@ def validate(rows):
     result=[]
     for r in rows:
         x=dict(r)
+        x['sku']=str(r.get('sku') or '').strip()
         for k in ('actual','book','price','diff'): x[k]=number(r[k])
         if min(x['price'],x['actual'])<0 or x['actual']-x['book']!=x['diff']: raise ValueError('Ошибка количества: '+str(r.get('name')))
         if not str(r.get('name','')).strip(): raise ValueError('Пустое название')

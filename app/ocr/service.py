@@ -4,6 +4,7 @@ import json, re
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from app.database.db import ROOT
+from .retry import RetryCell, retry_cells
 INPUT=ROOT/'data/input'
 TINY_REC=ROOT/'models/ppocrv6_tiny_cyrillic/inference.onnx'
 _lock=Lock(); _engine=None; _base_engine=None; _numeric_engine=None
@@ -526,6 +527,17 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None, processing_id=
                 bscore=groups[best]['max']
                 yield {'type':'correction','index':pidx,'page':page_of[idx],
                        'block':{'text':best,'score':bscore,'box':local_boxes[idx],'page':page_of[idx],'crop':f'crop_{idx}.jpg' if save_crops else None}}
+        if _diam_img is not None:
+            try:
+                from .name_cells import read_names
+                headers = {page_of[i]: boxes[i] for i,t in text_by_idx.items()
+                           if t.strip().lower() == 'товар'}
+                names = read_names(_diam_img, headers)
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception('Name cell OCR failed')
+                names = []
+            yield {'type':'name_cells', 'cells':names}
         yield {'type':'done','total':total,'processing_id':processing_id}
 
 def _allowed():
@@ -574,3 +586,17 @@ def recognize_image_stream(name:str):
                 detail = f"{detail} (кейс {case_id})"
             yield (json.dumps({'type':'error','detail':detail,'processing_id':processing_id},ensure_ascii=False)+'\n').encode('utf-8')
     return StreamingResponse(gen(), media_type='application/x-ndjson', headers={'Cache-Control':'no-cache','X-Accel-Buffering':'no'})
+
+
+@router.post('/retry/{name}')
+def retry_ocr(name: str, cells: list[RetryCell]):
+    import cv2
+    if name not in _allowed():
+        raise HTTPException(404, 'Image unavailable')
+    if len(cells) > 96:
+        raise HTTPException(400, 'Too many cells')
+    with _lock:
+        image = cv2.imread(str(INPUT/name))
+        if image is None:
+            raise HTTPException(400, 'Invalid image')
+        return retry_cells(image, cells, _get_engine())
