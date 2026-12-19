@@ -17,3 +17,5 @@ revpage_new.html
 
 data/training/*
 !data/training/.gitkeep
+
+reports/
