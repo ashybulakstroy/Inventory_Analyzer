@@ -226,7 +226,20 @@ def _detect_pages(boxes, width, height):
         return whole
     return [(0.0,split),(split,float(width))]
 
-def recognize_stream(path: Path, save_crops=False, crop_dir=None, processing_id=None):
+def _automatic_digits(image, pages, boxes, engine):
+    # Decide before emitting any blocks, so fallback never duplicates rows.
+    try:
+        from .digit_check import read_digits, primary_cells, MODEL
+        cells = read_digits(image, pages)
+        primary = primary_cells(cells, boxes, image, engine) if cells else {}
+        return primary, dict(cells=cells, model=MODEL.name, accepted=len(primary))
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception('Digit CNN unavailable, using RapidOCR')
+        return {}, dict(cells=[], accepted=0, error=True)
+
+
+def recognize_stream(path: Path, save_crops=False, crop_dir=None, processing_id=None, fast=True):
     if not processing_id:
         import uuid
         processing_id = uuid.uuid4().hex
@@ -290,6 +303,10 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None, processing_id=
             ordered=[]
             for line in lines: ordered.extend(it['i'] for it in line['items'])
             page_lines.append(ordered)
+        primary = {}
+        digit_result = None
+        if fast and _diam_img is not None:
+            primary, digit_result = _automatic_digits(_diam_img, pages, boxes, engine)
         ordered_all=[idx for pl in page_lines for idx in pl]
         pos=0; scores_by_idx={}; pos_by_idx={}; text_by_idx={}
         for pi,ordered in enumerate(page_lines):
@@ -300,21 +317,25 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None, processing_id=
                 cur.append(idx)
             if cur: chunks.append(cur)
             for chunk in chunks:
-                chunk_crops=[crops[i] for i in chunk]
-                if engine.use_cls:
+                pending=[i for i in chunk if i not in primary]
+                chunk_crops=[crops[i] for i in pending]
+                if chunk_crops and engine.use_cls:
                     try: chunk_crops,_=engine.cls_and_rotate(chunk_crops)
                     except Exception: pass
-                txts=[]; scores=[]
-                try:
-                    rec_res=engine.recognize_txt(chunk_crops)
-                    if rec_res.txts is not None: txts=list(rec_res.txts)
-                    if rec_res.scores is not None: scores=list(rec_res.scores)
-                except Exception:
-                    pass
-                for j,idx in enumerate(chunk):
+                readings = {}
+                if pending:
+                    try:
+                        result = engine.recognize_txt(chunk_crops)
+                        if result.txts is not None:
+                            for j,index in enumerate(pending):
+                                score = float(result.scores[j]) if result.scores is not None and j<len(result.scores) else 0.
+                                if j<len(result.txts):
+                                    readings[index] = str(result.txts[j]),score
+                    except Exception:
+                        pass
+                for idx in chunk:
                     pos+=1
-                    txt=str(txts[j]) if j<len(txts) else ''
-                    score=float(scores[j]) if j<len(scores) else 0.0
+                    txt,score = (primary[idx],0.) if idx in primary else readings.get(idx,('',0.))
                     try:
                         import cv2
                         from app.ocr.diameter import diameter
@@ -322,7 +343,7 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None, processing_id=
                         _xs=[float(p[0]) for p in _box]; _ys=[float(p[1]) for p in _box]
                         _bb=[min(_xs),min(_ys),max(_xs),max(_ys)]
                         _cell={'text':txt,'bbox':_bb,'blocks':[{'text':txt,'bbox':_bb}]}
-                        _new=diameter(_cell,_diam_img)
+                        _new=diameter(_cell,_diam_img) if idx not in primary else None
                         if _new and _new!=txt:
                             txt=_new
                     except Exception:
@@ -357,6 +378,8 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None, processing_id=
                 header_y[pi]=min(header_y.get(pi,1e9),y0)
         refine=[]
         for idx in ordered_all:
+            if idx in primary:
+                continue
             pi=page_of[idx]; sc=float(scores_by_idx.get(idx,0.0))
             b=local_boxes[idx]; xs=[float(p[0]) for p in b]; ys=[float(p[1]) for p in b]
             x0=min(xs); y0=min(ys); w=max(xs)-x0
@@ -538,6 +561,15 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None, processing_id=
                 logging.getLogger(__name__).exception('Name cell OCR failed')
                 names = []
             yield {'type':'name_cells', 'cells':names}
+            if digit_result is None:
+                try:
+                    from .digit_check import read_digits, MODEL
+                    digit_result = dict(cells=read_digits(_diam_img, pages), model=MODEL.name, accepted=0)
+                except Exception:
+                    import logging
+                    logging.getLogger(__name__).exception('Digit CNN unavailable')
+                    digit_result = dict(cells=[], accepted=0, error=True)
+            yield {'type':'digit_cells', 'fast':bool(primary), **digit_result}
         yield {'type':'done','total':total,'processing_id':processing_id}
 
 def _allowed():
@@ -563,7 +595,7 @@ def recognize_image(name:str):
         raise HTTPException(503, detail)
 
 @router.post('/recognize-stream/{name}')
-def recognize_image_stream(name:str):
+def recognize_image_stream(name:str, fast:bool=True):
 
     if name not in _allowed(): raise HTTPException(404,'Файл не найден')
     path=INPUT/name
@@ -571,7 +603,7 @@ def recognize_image_stream(name:str):
     processing_id = uuid.uuid4().hex
     def gen():
         try:
-            for ev in recognize_stream(path, processing_id=processing_id):
+            for ev in recognize_stream(path, processing_id=processing_id, fast=fast):
                 yield (json.dumps(ev,ensure_ascii=False)+'\n').encode('utf-8')
         except Exception as e:
             case_id = processing_id

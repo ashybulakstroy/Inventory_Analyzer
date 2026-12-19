@@ -46,3 +46,20 @@ def training_inspect(payload: Dict[str, Any]):
         return {"classes": names, "samples": int(len(y)), "shape": list(X.shape)}
     except Exception as e:
         raise HTTPException(400, str(e))
+
+
+@router.get('/status')
+def dashboard_status():
+    from .manager import status
+    return status()
+
+
+@router.post('/jobs/{network}/{action}')
+def start_training_job(network: str, action: str, epochs: int = 24, base: str | None = None):
+    from .manager import start
+    try:
+        return start(network, action, epochs, base=base)
+    except RuntimeError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc

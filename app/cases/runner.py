@@ -29,7 +29,7 @@ def retry_case(case_id: str, root=None, remove_on_success: bool = True, document
                 archived = archive_dir / p.name
                 if not archived.exists():
                     shutil.copy2(str(p), str(archived))
-                tdir = ROOT / "data" / "training" / str(training_type)
+                tdir = ROOT / "data" / "training" / "documents" / str(training_type)
                 tdir.mkdir(parents=True, exist_ok=True)
                 tdst = tdir / (archived.name if archived.exists() else p.name)
                 if not tdst.exists():

@@ -5,15 +5,20 @@ import sys
 import cv2
 import numpy as np
 import torch
-from app.training.digits import ALPHABET, build, prepare, predict
+from app.training.digits import ALPHABET, build, prepare, predict, load
 
 ROOT = Path(__file__).resolve().parents[2]
+TRAINING = ROOT/'data/training/digits'
+MODELS = TRAINING/'models'
+RESULTS = TRAINING/'results'
 
 
-def dataset():
-    images = {p.name:p for p in (ROOT/'data').rglob('*.png')}
+def dataset(index=TRAINING/'cells.csv'):
+    from .dataset import list_images
+    images = {p.name:p for p in list_images(ROOT/'data')}
+    images.update({p.name:p for p in list_images(ROOT/'data/archive')})
     cache = {}
-    with (ROOT/'reports/digits_cells.csv').open(encoding='utf8') as stream:
+    with index.open(encoding='utf8') as stream:
         for row in csv.DictReader(stream):
             name = row['file']
             if name not in cache:
@@ -22,11 +27,11 @@ def dataset():
             yield row, prepare(cache[name][y:b,x:r])
 
 
-def fit(data, full=False, epochs=24):
+def fit(data, full=False, epochs=24, report=None, tag=None, base=None):
     torch.manual_seed(25)
     torch.set_num_threads(3)
-    model = build()
-    opt = torch.optim.AdamW(model.parameters(),lr=.003)
+    model = load(MODELS/base) if base else build()
+    opt = torch.optim.AdamW(model.parameters(),lr=.0003 if base else .003)
     loss = torch.nn.CTCLoss(zero_infinity=True)
     rows, images = zip(*data)
     X = torch.from_numpy(np.stack(images))[:,None]
@@ -49,20 +54,27 @@ def fit(data, full=False, epochs=24):
             opt.zero_grad()
             val.backward()
             opt.step()
+        if report:
+            report(epoch+1,epochs,'Обучение',loss=round(val.item(),5))
         if epoch%4==3:
             print(epoch+1,round(val.item(),4),round(time.perf_counter()-start,1),flush=True)
-    tag = 'full' if full else 'holdout'
-    torch.save(model.state_dict(), ROOT/f'models/digits_{tag}.pt')
+    tag = tag or ('full' if full else 'holdout')
+    MODELS.mkdir(parents=True,exist_ok=True)
+    torch.save(model.state_dict(), MODELS/f'digits_{tag}.pt')
     if not full:
         indices = [i for i,r in enumerate(rows) if r['split']=='test']
         predictions = predict(model,X[indices])
-        with (ROOT/'reports/digits_test.csv').open('w',newline='',encoding='utf8') as out:
+        test_file = 'digits_test.csv' if tag=='holdout' else f'digits_{tag}.csv'
+        RESULTS.mkdir(parents=True,exist_ok=True)
+        with (RESULTS/test_file).open('w',newline='',encoding='utf8') as out:
             writer = csv.writer(out)
             writer.writerow(['file','row','field','label','tiny','cnn'])
             for i,p in zip(indices,predictions):
                 r = rows[i]
                 writer.writerow([r['file'],r['row'],r['field'],r['label'],r['tiny'],p])
-        print('exact',sum(strings[i]==p for i,p in zip(indices,predictions)),len(indices))
+        hits=sum(strings[i]==p for i,p in zip(indices,predictions))
+        print('exact',hits,len(indices))
+        return dict(correct=hits,total=len(indices),accuracy=hits/len(indices))
 
 
 if __name__=='__main__':

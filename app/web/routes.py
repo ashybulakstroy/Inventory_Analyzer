@@ -91,7 +91,7 @@ def import_revision(payload:dict):
         # Lazily build training datasets: store a copy per document type (best-effort).
         try:
             import shutil
-            tdir=ROOT/'data'/'training'/training_type
+            tdir=ROOT/'data'/'training'/'documents'/training_type
             tdir.mkdir(parents=True, exist_ok=True)
             tdst=tdir/archived.name
             if not tdst.exists():

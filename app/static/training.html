@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обучение · Inventory Analyzer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172c43;background:#f1f5f9;font:15px/1.5 system-ui}
+header{background:#152b43;color:white}nav,main{max-width:1180px;margin:auto;padding:22px 24px}
+nav,.line,.actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}nav b{margin-right:auto}
+a{color:#cee3fb;text-decoration:none}a:hover,a[aria-current]{color:white;text-decoration:underline;text-underline-offset:5px}
+h1,h2,p{margin:0 0 10px}h1{font-size:29px}h2{font-size:19px}p,small,th{color:#52677d}
+section,.tabs button{background:white;border-radius:14px;border:1px solid #dce5ee;padding:22px;margin:15px 0}
+.tabs,.metrics,.layout{display:grid;gap:14px;grid-template-columns:repeat(4,1fr)}
+.layout{grid-template-columns:1.45fr 1fr}.tabs button{color:inherit;text-align:left;margin:5px 0;padding:16px}
+.tabs button[aria-pressed=true]{border-color:#167368;box-shadow:inset 0 0 0 1px #167368;background:#eefaf7}
+.tabs b,.metrics strong{display:block;font-size:18px}.metrics strong{font-size:25px}
+button,input{font:inherit;border-radius:8px;padding:10px 15px}button{cursor:pointer;background:#12685e;color:white;border:0;font-weight:600}
+button:hover{filter:brightness(.96)}button:disabled{opacity:.5;cursor:default}input{width:76px;border:1px solid #cad6df}
+#collect{background:#e5eff8;color:#1a4669}.line{justify-content:space-between}.actions{margin-top:18px;gap:10px}
+progress{width:100%;height:14px;accent-color:#127468}.bars{display:grid;grid-template-columns:repeat(2,1fr);gap:9px 18px}
+.bar{display:grid;grid-template-columns:minmax(23px,auto) 1fr auto;gap:8px;align-items:center;font-variant-numeric:tabular-nums}
+.bar i{background:#dcece9;border-radius:6px;overflow:hidden}.bar span{display:block;height:8px;background:#248779}
+#message{color:#9d361f;overflow-wrap:anywhere}#job{border-left:4px solid #187568}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{padding:10px;border-bottom:1px solid #e4eaf0}section{overflow:auto}
+@media(max-width:850px){.tabs,.metrics{grid-template-columns:1fr 1fr}.layout{display:block}main,nav{padding:14px}.bars{grid-template-columns:1fr}}
+</style></head>
+<body><header><nav><b>Inventory Analyzer · 25</b><a href="/">Главная</a><a href="/import">Импорт</a><a href="/monitoring">Мониторинг</a><a href="/analytics">Аналитика</a><a href="/reporting">Отчёты</a><a href="/training" aria-current="page">Обучение</a></nav></header>
+<main><h1>Обучение сетей</h1><p>Проверяйте набор данных и сравнивайте версии. Обучение на CPU запускается вручную и не меняет рабочую модель.</p>
+<div id="tabs" class="tabs"></div>
+<div role="alert" id="message"></div>
+<section id="job" hidden aria-live="polite"><div class="line"><b id="stage"></b><span id="step"></span></div><progress id="progress"></progress><small id="detail"></small></section>
+<div class="layout">
+<section><h2 id="title">Загрузка данных…</h2><div id="metrics" class="metrics"></div><p id="hint"></p><small id="fields"></small>
+<div id="sourceModel"><label>Начальные веса <select id="base" style="max-width:100%;padding:8px;border-radius:6px"><option value="">С нуля</option></select></label>
+<p><small id="resume"></small></p></div>
+<div class="actions"><button id="collect"  disabled>Собрать из архива</button><label>Эпохи <input id="epochs" type="number" min="1" max="100" value="24" required></label><button id="train" disabled>Начать обучение</button></div></section>
+<section><h2 id="coverage">Наполнение набора</h2><div id="bars" class="bars"></div><small id="balance"></small></section>
+</div>
+<section id="experiment" hidden><h2>Контрольный эксперимент · цифры</h2><p id="comparison"></p><small>Отдельная проверка на вырезанных ячейках. У версии, обученной на всех данных, независимой оценки нет.</small></section>
+<section><h2>Последние запуски</h2><table><thead><tr><th>Начало</th><th>Сеть</th><th>Действие</th><th>Результат</th><th>Файл модели</th></tr></thead><tbody id="history"></tbody></table></section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const names={digits:'Цифры',documents:'Типы документов',symbols:'Знаки',letters:'Буквы'};
+const fields={actual:'Факт',book:'Учёт',diff:'Расхождение',price:'Цена',sku:'Артикул',barcode:'Штрихкод'};
+const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
+let active='digits',networks=[],busy=false,timer,pending=false;
+function render(){
+  const n=networks.find(x=>x.id===active);
+  if(!n)return;
+  const digits=active==='digits';
+  el('tabs').replaceChildren(...networks.map(x=>{
+    const button=node('button','');
+    button.append(node('b',x.title),node('small',x.ready?'Готово к обучению':'Недостаточно данных'));
+    button.setAttribute('aria-pressed',x.id===active);
+    button.onclick=()=>{active=x.id;render()};return button;
+  }));
+  el('title').textContent=n.title+' · набор данных';
+  const pairs=digits?[[n.images,'Файлов'],[n.used+'/'+n.unique,'Ведомостей'],[n.train,'Обучение'],[n.test,'Проверка']]:
+    [[Object.keys(n.counts).length,'Классов'],[n.train+n.test,'Образцов'],[n.train,'Обучение'],[n.test,'Проверка']];
+  el('metrics').replaceChildren(...pairs.map(([v,k])=>{const d=node('div','');d.append(node('strong',v),node('small',k));return d}));
+  el('hint').textContent=digits?'Сбор обновляет набор из архива. Принимаются значения, прошедшие сверку. Для запуска нужны все десять цифр и отдельные ведомости для проверки.':
+    'Добавьте минимум два класса по два разных изображения в каждом. Каждая подпапка — отдельный класс. Путь data/training/'+(active==='documents'?'documents/':active+'/');
+  el('fields').textContent=Object.entries(n.fields||{}).map(([k,v])=>fields[k]+' '+v).join(' · ');
+  el('sourceModel').hidden=!digits;
+  el('base').disabled=busy;
+  el('train').textContent=digits && el('base').value?'Дообучить':'Начать обучение';
+  el('resume').textContent=el('base').value?'Новая версия сохранится отдельно. Проверка может включать уже знакомые модели ведомости.':'Для дообучения выберите сохранённую версию.';
+  el('collect').hidden=!digits;el('collect').disabled=busy;el('train').disabled=busy||!n.ready;
+  el('coverage').textContent=digits?'Символы в обучающей выборке':'Образцы по классам';
+  const maximum=Math.max(1,...Object.values(n.counts));
+  el('bars').replaceChildren(...Object.entries(n.counts).map(([k,v])=>{
+    const d=node('div',''),i=node('i',''),s=node('span','');d.className='bar';
+    s.style.width=(100*v/maximum)+'%';i.append(s);d.append(node('b',k),i,node('small',v));return d;
+  }));
+  el('balance').textContent=digits?'Покрытие цифр '+Object.keys(n.counts).filter(k=>/^[0-9]$/.test(k)&&n.counts[k]).length+' из 10. Запятая и минус учитываются отдельно.':Object.keys(n.counts).length?'':'Размеченных изображений пока нет.';
+  el('experiment').hidden=!digits||!el('comparison').textContent;
+}
+async function request(url,opts){
+  const r=await fetch('/api/training/'+url,opts),data=await r.json();
+  if(!r.ok)throw Error(data.detail||r.statusText);return data;
+}
+async function refresh(){
+  clearTimeout(timer);
+  try{
+    const s=await request('status'),j=s.job,e=s.experiment;
+    if(s.networks.length)networks=s.networks;
+    const select=el('base');
+    if(select.dataset.versions!==JSON.stringify(s.versions)){
+      const old=select.value;
+      select.replaceChildren(new Option('С нуля',''),...s.versions.map(v=>new Option(v,v)));
+      select.value=s.versions.includes(old)?old:'';
+      select.dataset.versions=JSON.stringify(s.versions);
+    }
+    busy=j.running||pending;
+    el('job').hidden=!j.stage;
+    el('stage').textContent=(names[j.network]||'')+' · '+(j.stage||'');
+    el('step').textContent=j.step+' / '+j.steps;
+    el('progress').max=j.steps||1;el('progress').value=j.step||0;
+    el('detail').textContent=j.error||(j.samples!=null?'Принято ячеек '+j.samples+(j.skipped?.length?' · Пропущены '+j.skipped.join(', '):''):j.loss!=null?'Ошибка последнего пакета '+j.loss:'');
+    if(e.total)el('comparison').textContent='Точных совпадений на '+e.documents+' ведомостях из '+e.total+' ячеек — CNN '+e.correct+', RapidOCR Tiny '+e.tiny+'.';
+    el('history').replaceChildren(...s.history.map(h=>{
+      const tr=node('tr','');
+      const result=h.error||(h.total?h.correct+' / '+h.total+' · '+(100*h.accuracy).toFixed(2)+'%'+(h.base?' (возможен повтор данных)':''):h.samples+' ячеек');
+      for(const v of [h.started.replace('T',' '),names[h.network],h.action==='collect'?'Сбор':(h.base?'Дообучение от '+h.base:'Обучение')+' · '+h.epochs,result,h.model||'—'])tr.append(node('td',v));
+      return tr;
+    }));
+    render();
+  }catch(e){el('message').textContent=e.message}
+  timer=setTimeout(refresh,busy?900:10000);
+}
+async function launch(action){
+  if(busy||!el('epochs').reportValidity())return;
+  clearTimeout(timer);pending=busy=true;render();el('message').textContent='';
+  const base=active==='digits' && action==='train' && el('base').value?'&base='+encodeURIComponent(el('base').value):'';
+  try{await request('jobs/'+active+'/'+action+'?epochs='+el('epochs').value+base,{method:'POST'})}
+  catch(e){el('message').textContent=e.message}
+  finally{pending=false;await refresh()}
+}
+el('base').onchange=()=>{el('epochs').value=el('base').value?3:24; render()};
+el('collect').onclick=()=>launch('collect');el('train').onclick=()=>launch('train');refresh();
+</script></body></html>

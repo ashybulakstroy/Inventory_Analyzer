@@ -39,3 +39,8 @@ def rev_page(): return page()
 
 @app.get('/reporting')
 def reporting_page(): return page()
+
+
+@app.get('/training')
+def training_page():
+    return FileResponse(ROOT/'app/static/training.html', headers={'Cache-Control':'no-store'})

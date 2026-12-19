@@ -47,6 +47,8 @@
 - `data/input/` — исходные изображения (в Git только `.gitkeep`).
 - `data/output/` — рабочая БД (`inventory.sqlite3`, не в Git).
 - `reports/` — сгенерированные офлайн-отчёты (не в Git).
+- `data/training/` — данные и результаты обучения: `documents/<тип>/`, `digits/{cells.csv,history.jsonl,models/,results/}`, `symbols/<класс>/`, `letters/<класс>/` (не в Git).
+- `models/` — только внешняя OCR-модель `ppocrv6_tiny_cyrillic` (не в Git).
 
 Это MVP с ручным проверкой распознавания и подтверждением импорта, а не полностью автоматический OCR таблиц. Исходные фото сохранены без изменений. Данные не выдуманы. См. `docs/PLAN.md`.
 

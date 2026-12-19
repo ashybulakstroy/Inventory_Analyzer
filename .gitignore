@@ -19,3 +19,4 @@ data/training/*
 !data/training/.gitkeep
 
 reports/
+models/
