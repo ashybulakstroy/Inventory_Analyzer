@@ -16,6 +16,12 @@ router=APIRouter(prefix='/web', tags=['web'])
 
 router.include_router(parts.router)
 
+@router.get('/warehouses')
+def warehouses():
+    with closing(db()) as c, c:
+        return [r[0] for r in c.execute('SELECT name FROM warehouses ORDER BY name')]
+
+
 @router.get('/images')
 def images():
     with parts.LOCK, closing(db()) as c, c:
@@ -72,9 +78,9 @@ def upload_image(payload:dict):
     except (ValueError,parts.cv2.error) as exc:
         raise HTTPException(400,'Не удалось декодировать изображение') from exc
     with parts.LOCK, closing(db()) as c, c:
-        if pixel in parts.used(c) or c.execute('SELECT 1 FROM revisions WHERE digest=?',(digest,)).fetchone():
-            raise HTTPException(409,'Изображение уже входит в сохранённую ревизию')
-        existing=parts.inventory(c).get(pixel)
+        taken=parts.used(c)
+        parts.check_duplicate(c,digest,pixel,taken)
+        existing=parts.inventory(c,taken).get(pixel)
         if existing and existing['folder'] in ('input','partial'):
             return dict(ok=True,duplicate=True,source=existing['source'],folder=existing['folder'])
         with (INPUT/name).open('xb') as target:
@@ -96,8 +102,7 @@ def import_revision(payload:dict):
             if number(payload[k])!=number(summary(rows)[k]): raise ValueError('Не совпадает итог '+k)
         digest,pixel=parts.identity(p)
         with parts.LOCK, closing(db()) as c, c:
-            if pixel in parts.used(c):
-                raise HTTPException(409,'Изображение уже входит в сохранённую ревизию')
+            parts.check_duplicate(c,digest,pixel,parts.used(c))
             cur=c.execute('INSERT INTO revisions(source,digest,number,date,warehouse,group_name,rows) VALUES(?,?,?,?,?,?,?)',
                 (p.name,digest,payload['number'],day,payload['warehouse'],payload['group'],json.dumps(rows,default=str,ensure_ascii=False)))
             rev_id=cur.lastrowid

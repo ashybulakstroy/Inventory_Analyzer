@@ -4,11 +4,13 @@ import cv2
 from pydantic import BaseModel
 
 from .name_cells import name_engine, normalize_terms
+from .diameter import TOKEN
 
 
 class RetryCell(BaseModel):
     box: tuple[int, int, int, int]
     is_name: bool = False
+    confirmed_name: str = ''
 
 
 def variants(image, cell):
@@ -30,7 +32,7 @@ def variants(image, cell):
                          cv2.COLOR_GRAY2BGR) for v in (gray, contrast, sharp)]
 
 
-def consensus(groups, is_name):
+def consensus(groups, is_name, confirmed_name=''):
     votes = Counter()
     sources = []
     examples = {}
@@ -42,6 +44,14 @@ def consensus(groups, is_name):
             value = ' '.join(str(text).split())
             if is_name:
                 value = normalize_terms(value)
+                # Count votes together only if every digit and the rest of
+                # the name match the candidate with a CNN-confirmed mark.
+                if confirmed_name.count('Ø') == 1:
+                    pos = confirmed_name.index('Ø')
+                    if TOKEN.match(value, pos):
+                        marked = value[:pos]+'Ø'+value[pos+1:]
+                        if marked.casefold() == confirmed_name.casefold():
+                            value = marked
             elif value.replace(' ', '').isdigit():
                 value = value.replace(' ', '')
             key = value.casefold() if is_name else value
@@ -76,5 +86,6 @@ def retry_cells(image, cells, tiny):
                 break
             passes.append(list(zip(result.txts, result.scores)))
         for j, i in enumerate(indices):
-            answers[i] = consensus([p[j*3:j*3+3] for p in passes], cells[i].is_name)
+            answers[i] = consensus([p[j*3:j*3+3] for p in passes], cells[i].is_name,
+                                   cells[i].confirmed_name)
     return answers

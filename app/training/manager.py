@@ -10,6 +10,7 @@ import torch
 
 from .archive import ARCHIVE, INDEX, collect, read_index, unique_files
 from .cnn import SimpleCNN, CNNTrainer
+from .control import partition
 from .dataset import list_images, load_image_array
 from .digits import ALPHABET
 from .train_digits import ROOT, dataset, fit
@@ -50,7 +51,7 @@ def describe(key):
                     ready=0<train<len(records) and all(counts[str(i)] for i in range(10)))
     else:
         counts = {name:len(files) for name,files in groups(key).items()}
-        test = sum(max(1,n//5) for n in counts.values())
+        test = sum(max(1,n//5)*(2 if n>=3 else 1) for n in counts.values())
         info.update(counts=counts,train=sum(counts.values())-test,test=test,
                     ready=len(counts)>=2 and min(counts.values())>=2)
     return info
@@ -58,27 +59,43 @@ def describe(key):
 
 def classify(network,epochs,tag,report):
     data = groups(network)
-    train, test = [],[]
-    for label,files in enumerate(data.values()):
-        cut = max(1,len(files)//5)
-        for i,path in enumerate(files):
-            (test if i<cut else train).append((load_image_array(path)[None],label))
+    train, validation, test = partition(
+        (load_image_array(path)[None],label)
+        for label,files in enumerate(data.values()) for path in files)
     def arrays(items):
         x,y = zip(*items)
         return np.stack(x), np.array(y)
     x,y = arrays(train)
-    vx,vy = arrays(test)
+    vx,vy = arrays(validation)
+    separate = len({label for _,label in test})==len(data)
+    tx,ty = arrays(test if separate else validation)
     torch.manual_seed(25)
-    trainer = CNNTrainer(SimpleCNN(num_classes=len(data)),epochs=1,device='cpu')
-    for i in range(epochs):
-        trainer.fit(x,y)
-        report(i+1,epochs,'Обучение',loss=round(trainer.history[-1]['loss'],5))
-    correct = int((trainer.predict(vx)==vy).sum())
+    trainer = CNNTrainer(SimpleCNN(num_classes=len(data)),epochs=epochs,device='cpu')
+    trainer.fit(x,y,vx,vy,report=report)
+    correct = int((trainer.predict(tx)==ty).sum())
     model = f'{network}_{tag}.pt'
     models = ROOT/'data/training'/network/'models'
     models.mkdir(parents=True,exist_ok=True)
-    torch.save({'weights':trainer.model.state_dict(),'classes':list(data)},models/model)
-    return dict(model=model,correct=correct,total=len(test),accuracy=correct/len(test))
+    best = models/'best.pt'
+    previous = None
+    prior = [best] if best.exists() else sorted(models.glob(f'{network}_*.pt'),reverse=True)
+    for path in prior:
+        old = torch.load(path,map_location='cpu',weights_only=True)
+        if old['classes']==list(data):
+            baseline = SimpleCNN(num_classes=len(data))
+            baseline.load_state_dict(old['weights'])
+            with torch.no_grad():
+                previous = int((baseline.eval()(tx).argmax(1).numpy()==ty).sum())
+            if not best.exists():
+                torch.save(old,best)
+            break
+    saved = {'weights':trainer.model.state_dict(),'classes':list(data)}
+    torch.save(saved,models/model)
+    improved = previous is None or correct>previous
+    if improved:
+        torch.save(saved,best)
+    return dict(model=model,correct=correct,total=len(ty),accuracy=correct/len(ty),
+                previous=previous, improved=improved,separate=separate,**trainer.control.stats())
 
 
 def versions():
@@ -101,7 +118,8 @@ def run(network,action,epochs,base=None):
                 result.update(model=f'digits_{tag}.pt')
             else:
                 result = classify(network,epochs,tag,report)
-            report(epochs,epochs,'Обучение завершено',**result)
+            done = result.get('completed',epochs)
+            report(done,done,'Ранняя остановка' if result.get('stopped') else 'Обучение завершено',**result)
     except Exception as exc:
         report(0,1,'Ошибка',error=str(exc))
     finally:

@@ -1,4 +1,4 @@
-"""Validate and assemble one to three ordered inventory fragments."""
+"""Validate and assemble any number of ordered inventory fragments."""
 from datetime import date
 from app.core import number, summary, validate
 
@@ -62,27 +62,30 @@ def assemble(current, documents):
     matches = []
     rejected = False
 
-    def visit(chain, next_number):
-        nonlocal rejected
-        for doc, following in starts.get(next_number, []):
-            if len(matches)>1:
-                return
+    stack = [([], 1)]
+    first, last = span(current)
+    while stack and len(matches)<2:
+        chain, next_number = stack.pop()
+        for doc, following in starts.get(next_number, ()):
             role = kind(doc)
-            if not chain and role!='head' or chain and role=='head':
+            if (not chain) != (role == 'head'):
+                continue
+            # A continuous chain must include the selected interval exactly once.
+            if next_number <= last and following > first and doc['pixel'] != current['pixel']:
                 continue
             parts = chain+[doc]
-            if role=='tail':
-                if not any(d['pixel']==current['pixel'] for d in parts):
+            if role == 'tail':
+                if following <= last:
                     continue
                 merged = combine(parts)
                 if merged:
                     matches.append((parts,merged))
+                    if len(matches)>1:
+                        break
                 else:
                     rejected = True
-            elif len(parts)<3:
-                visit(parts, following)
-
-    visit([],1)
+            else:
+                stack.append((parts,following))
     if len(matches)==1:
         return matches[0], ''
     if matches:
@@ -91,3 +94,62 @@ def assemble(current, documents):
         return None, 'Проверьте реквизиты, строки и итоги всех частей.'
     needed = {'head':'продолжение с итогами','tail':'начало ведомости','partial':'начало и конец ведомости'}
     return None, 'Нужно '+needed[kind(current)]+'.'
+
+
+def compatible(a, b):
+    return all(not clean(a.get(k)) or not clean(b.get(k)) or
+               clean(a[k]).casefold()==clean(b[k]).casefold() for k in KEYS)
+
+
+def fragment_summary(doc):
+    try:
+        return summary(validate(doc['rows']))
+    except (ValueError, KeyError, TypeError, ArithmeticError):
+        return None
+
+
+def progress(current, documents):
+    bounds = span(current)
+    if not bounds:
+        return {'error':'Проверьте нумерацию строк этой части.'}
+    group = [d for d in documents if span(d) and compatible(current,d)]
+    tails = [d for d in group if kind(d)=='tail' and span(d)[1]>=bounds[1]]
+    tail = current if kind(current)=='tail' else tails[0] if len(tails)==1 else None
+    total = span(tail)[1] if tail else None
+    parts = [current]
+    ambiguous = False
+    for doc in sorted(group, key=span):
+        if doc is current or (total and span(doc)[1]>total):
+            continue
+        if kind(doc)=='tail' and doc is not tail:
+            continue
+        if tail and not compatible(doc,tail):
+            continue
+        if any(not compatible(doc,p) or
+               max(span(doc)[0],span(p)[0])<=min(span(doc)[1],span(p)[1]) for p in parts):
+            ambiguous = True
+            break
+        parts.append(doc)
+    if ambiguous:
+        parts = [current]
+        if tail is not current:
+            total = tail = None
+    ranges = sorted(span(d) for d in parts)
+    gaps = []
+    start = 1
+    for left,right in ranges:
+        if left>start:
+            gaps.append([start,left-1])
+        start = right+1
+    info = dict(ranges=ranges, missing=gaps, total=total, ambiguous=ambiguous,
+                received=sum(b-a+1 for a,b in ranges))
+    amounts = [fragment_summary(d) for d in parts]
+    if not all(amounts):
+        return dict(info,error='Проверьте арифметику строк.')
+    if tail:
+        try:
+            info['remaining'] = {k:str(number(tail[k])-sum(number(a[k]) for a in amounts))
+                                 for k in TOTALS}
+        except (ValueError, KeyError, ArithmeticError):
+            info['error']='Проверьте общие итоги в последней части.'
+    return info

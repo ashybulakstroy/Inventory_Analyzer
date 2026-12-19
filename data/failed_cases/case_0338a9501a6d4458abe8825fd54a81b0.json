@@ -1,0 +1,4785 @@
+{
+  "id": "0338a9501a6d4458abe8825fd54a81b0",
+  "file": "clipboard_20261217_074350_1d284b.png",
+  "created_at": "2026-12-19T20:01:51.210710+00:00",
+  "stage": "import",
+  "reason": "duplicate document",
+  "debug": {
+    "stage": "import",
+    "payload": {
+      "source": "clipboard_20261217_074350_1d284b.png",
+      "processing_id": "0338a9501a6d4458abe8825fd54a81b0",
+      "number": "738",
+      "date": "2026-12-13",
+      "warehouse": "Хоз Товары",
+      "group": "ппр фитинг",
+      "shortage": "12570.00",
+      "extra": "8160.00",
+      "rows": [
+        {
+          "name_box": [
+            51,
+            165,
+            166,
+            178
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              161,
+              292,
+              179
+            ],
+            "barcode": [
+              308,
+              163,
+              381,
+              177
+            ],
+            "row_no": [
+              31,
+              165,
+              40,
+              175
+            ],
+            "actual": [
+              413,
+              164,
+              422,
+              175
+            ],
+            "book": [
+              433,
+              160,
+              462,
+              180
+            ],
+            "diff": [
+              474,
+              161,
+              504,
+              180
+            ],
+            "price": [
+              520,
+              161,
+              563,
+              179
+            ]
+          },
+          "name_check": {
+            "original": "РРR Врезка для воды 020",
+            "bounds": [
+              51,
+              165,
+              166,
+              178
+            ],
+            "candidate": "PPR Врезка для воды Ø20",
+            "raw": "PPR Врезка для воды 020",
+            "score": 0.99193,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 176,
+            "changes": {},
+            "original": {
+              "name": "РРR Врезка для воды Ø20",
+              "sku": "40-402",
+              "barcode": "2980490058867"
+            }
+          },
+          "row_no": "1",
+          "name": "РРR Врезка для воды Ø20",
+          "sku": "40-402",
+          "barcode": "2980490058867",
+          "actual": "4",
+          "book": "5",
+          "diff": "-1",
+          "price": "1 430"
+        },
+        {
+          "name_box": [
+            51,
+            179,
+            136,
+            192
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              175,
+              281,
+              194
+            ],
+            "barcode": [
+              308,
+              176,
+              382,
+              193
+            ],
+            "row_no": [
+              29,
+              177,
+              42,
+              192
+            ],
+            "actual": [
+              400,
+              176,
+              423,
+              192
+            ],
+            "book": [
+              423,
+              175,
+              461,
+              194
+            ],
+            "diff": [
+              472,
+              175,
+              503,
+              194
+            ],
+            "price": [
+              530,
+              175,
+              563,
+              193
+            ]
+          },
+          "name_check": {
+            "original": "РPR Заглушка 020",
+            "bounds": [
+              51,
+              179,
+              136,
+              192
+            ],
+            "candidate": "PPR Заглушка Ø20",
+            "raw": "PPR Заглушка 020",
+            "score": 0.97868,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 177,
+            "changes": {},
+            "original": {
+              "name": "РPR Заглушка Ø20",
+              "sku": "320",
+              "barcode": "2980490071613"
+            }
+          },
+          "row_no": "2",
+          "name": "РPR Заглушка Ø20",
+          "sku": "320",
+          "barcode": "2980490071613",
+          "actual": "115",
+          "book": "101",
+          "diff": "14",
+          "price": "50"
+        },
+        {
+          "name_box": [
+            51,
+            193,
+            134,
+            206
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              188,
+              280,
+              209
+            ],
+            "barcode": [
+              308,
+              190,
+              380,
+              205
+            ],
+            "row_no": [
+              29,
+              190,
+              42,
+              206
+            ],
+            "actual": [
+              405,
+              190,
+              423,
+              208
+            ],
+            "book": [
+              429,
+              189,
+              462,
+              208
+            ],
+            "diff": [
+              475,
+              189,
+              504,
+              209
+            ],
+            "price": [
+              531,
+              189,
+              563,
+              208
+            ]
+          },
+          "name_check": {
+            "original": "РPR Заглушка 032",
+            "bounds": [
+              51,
+              193,
+              134,
+              206
+            ],
+            "candidate": "PPR Заглушка Ø32",
+            "raw": "PPR Заглушка 032",
+            "score": 0.93377,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 178,
+            "changes": {},
+            "original": {
+              "name": "РPR Заглушка Ø32",
+              "sku": "332",
+              "barcode": "2980490079589"
+            }
+          },
+          "row_no": "3",
+          "name": "РPR Заглушка Ø32",
+          "sku": "332",
+          "barcode": "2980490079589",
+          "actual": "57",
+          "book": "59",
+          "diff": "-2",
+          "price": "80"
+        },
+        {
+          "name_box": [
+            51,
+            207,
+            134,
+            221
+          ],
+          "crop_boxes": {
+            "sku": [
+              254,
+              202,
+              280,
+              223
+            ],
+            "barcode": [
+              308,
+              204,
+              381,
+              221
+            ],
+            "row_no": [
+              29,
+              205,
+              42,
+              219
+            ],
+            "actual": [
+              410,
+              205,
+              422,
+              221
+            ],
+            "book": [
+              433,
+              202,
+              461,
+              223
+            ],
+            "diff": [
+              476,
+              202,
+              503,
+              223
+            ],
+            "price": [
+              527,
+              202,
+              563,
+              222
+            ]
+          },
+          "name_check": {
+            "original": "PPR Заглушка 040",
+            "bounds": [
+              51,
+              207,
+              134,
+              221
+            ],
+            "candidate": "PPR Заглушка Ø40",
+            "raw": "PPR Заглушка 040",
+            "score": 0.94617,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 179,
+            "changes": {},
+            "original": {
+              "name": "PPR Заглушка Ø40",
+              "sku": "340",
+              "barcode": "2980490056382"
+            }
+          },
+          "row_no": "4",
+          "name": "PPR Заглушка Ø40",
+          "sku": "340",
+          "barcode": "2980490056382",
+          "actual": "6",
+          "book": "6",
+          "diff": "0",
+          "price": "150"
+        },
+        {
+          "name_box": [
+            51,
+            222,
+            136,
+            235
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              218,
+              281,
+              237
+            ],
+            "barcode": [
+              309,
+              220,
+              380,
+              234
+            ],
+            "row_no": [
+              29,
+              221,
+              42,
+              235
+            ],
+            "book": [
+              433,
+              218,
+              462,
+              237
+            ],
+            "diff": [
+              476,
+              218,
+              504,
+              237
+            ],
+            "price": [
+              527,
+              220,
+              562,
+              235
+            ]
+          },
+          "name_check": {
+            "original": "РPR Заглушка 050",
+            "bounds": [
+              51,
+              222,
+              136,
+              235
+            ],
+            "candidate": "PPR Заглушка Ø50",
+            "raw": "PPR Заглушка 250",
+            "score": 0.97003,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 180,
+            "changes": {},
+            "original": {
+              "name": "РPR Заглушка Ø50",
+              "sku": "350",
+              "barcode": "2980490105981"
+            }
+          },
+          "row_no": "5",
+          "name": "РPR Заглушка Ø50",
+          "sku": "350",
+          "barcode": "2980490105981",
+          "actual": "1",
+          "book": "0",
+          "diff": "1",
+          "price": "250"
+        },
+        {
+          "retry_check": {
+            "name": {
+              "original": "РPR Залуша с резбой Ø20*1/2",
+              "value": "PPR Заглушка с резьбой 020* 1/2"
+            }
+          },
+          "name_box": [
+            51,
+            236,
+            196,
+            249
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              232,
+              285,
+              251
+            ],
+            "barcode": [
+              308,
+              233,
+              382,
+              250
+            ],
+            "row_no": [
+              29,
+              235,
+              42,
+              249
+            ],
+            "actual": [
+              410,
+              235,
+              423,
+              249
+            ],
+            "book": [
+              433,
+              232,
+              462,
+              251
+            ],
+            "diff": [
+              475,
+              232,
+              504,
+              251
+            ],
+            "price": [
+              530,
+              232,
+              563,
+              251
+            ]
+          },
+          "name_check": {
+            "original": "РPR Залуша с резбой 020*1/2",
+            "bounds": [
+              51,
+              236,
+              196,
+              249
+            ],
+            "candidate": "PPR Заглушка с резьбой Ø20~ 1/2",
+            "raw": "PPR Заглушка с резьбой 020~ 1/2",
+            "score": 0.95642,
+            "diameter_confirmed": true,
+            "review": true
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 181,
+            "changes": {},
+            "original": {
+              "name": "РPR Залуша с резбой Ø20*1/2",
+              "sku": "ЗР15",
+              "barcode": "2980490094223"
+            }
+          },
+          "row_no": "6",
+          "name": "РPR Залуша с резбой Ø20*1/2",
+          "sku": "ЗР15",
+          "barcode": "2980490094223",
+          "actual": "0",
+          "book": "2",
+          "diff": "-2",
+          "price": "50"
+        },
+        {
+          "retry_check": {
+            "name": {
+              "original": "РPR Залуша с резьбой Ø25*3/4",
+              "value": null
+            }
+          },
+          "name_box": [
+            51,
+            250,
+            196,
+            263
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              246,
+              286,
+              266
+            ],
+            "barcode": [
+              309,
+              248,
+              381,
+              263
+            ],
+            "row_no": [
+              29,
+              248,
+              42,
+              261
+            ],
+            "actual": [
+              406,
+              247,
+              423,
+              265
+            ],
+            "book": [
+              429,
+              246,
+              461,
+              265
+            ],
+            "diff": [
+              475,
+              246,
+              503,
+              266
+            ],
+            "price": [
+              531,
+              246,
+              563,
+              265
+            ]
+          },
+          "name_check": {
+            "original": "РPR Залуша с резьбой 025*3/4",
+            "bounds": [
+              51,
+              250,
+              196,
+              263
+            ],
+            "candidate": "PPR Заглушка с резьбой Ø25- 3/4",
+            "raw": "PPR Заглушка с резьбой 025- 3/4",
+            "score": 0.95326,
+            "diameter_confirmed": true,
+            "review": true
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 182,
+            "changes": {},
+            "original": {
+              "name": "РPR Залуша с резьбой Ø25*3/4",
+              "sku": "ЗР20",
+              "barcode": "2980490094230"
+            }
+          },
+          "row_no": "7",
+          "name": "РPR Залуша с резьбой Ø25*3/4",
+          "sku": "ЗР20",
+          "barcode": "2980490094230",
+          "actual": "13",
+          "book": "19",
+          "diff": "-6",
+          "price": "40"
+        },
+        {
+          "retry_check": {
+            "name": {
+              "original": "РPR Залушка с реьбой 082*1",
+              "value": null
+            }
+          },
+          "name_box": [
+            51,
+            264,
+            185,
+            277
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              259,
+              286,
+              279
+            ],
+            "barcode": [
+              308,
+              260,
+              382,
+              278
+            ],
+            "row_no": [
+              29,
+              261,
+              42,
+              277
+            ],
+            "actual": [
+              405,
+              260,
+              423,
+              278
+            ],
+            "book": [
+              425,
+              260,
+              461,
+              279
+            ],
+            "diff": [
+              474,
+              260,
+              503,
+              279
+            ],
+            "price": [
+              527,
+              258,
+              563,
+              280
+            ]
+          },
+          "name_check": {
+            "original": "РPR Залушка с реьбой 082*1",
+            "bounds": [
+              51,
+              264,
+              185,
+              277
+            ],
+            "candidate": "PPR Затушка с резьбой Ø32-1",
+            "raw": "PPR Затушка с резьбой 032-1",
+            "score": 0.94703,
+            "diameter_confirmed": true,
+            "review": true
+          },
+          "catalog_check": {
+            "status": "matched",
+            "product_id": 183,
+            "changes": {},
+            "original": {
+              "name": "РPR Залушка с реьбой 082*1",
+              "sku": "ЗР25",
+              "barcode": "2980490094254"
+            }
+          },
+          "row_no": "8",
+          "name": "PPR Затушка с резьбой Ø32-1",
+          "sku": "ЗР25",
+          "barcode": "2980490094254",
+          "actual": "99",
+          "book": "100",
+          "diff": "-1",
+          "price": "150"
+        },
+        {
+          "name_box": [
+            51,
+            278,
+            129,
+            291
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              274,
+              290,
+              293
+            ],
+            "barcode": [
+              307,
+              274,
+              380,
+              291
+            ],
+            "row_no": [
+              29,
+              277,
+              42,
+              291
+            ],
+            "actual": [
+              400,
+              276,
+              423,
+              292
+            ],
+            "book": [
+              428,
+              275,
+              461,
+              293
+            ],
+            "diff": [
+              472,
+              275,
+              503,
+              293
+            ],
+            "price": [
+              530,
+              274,
+              563,
+              293
+            ]
+          },
+          "name_check": {
+            "original": "PPR Клисы 020",
+            "bounds": [
+              51,
+              278,
+              129,
+              291
+            ],
+            "candidate": "PPR Клипсы Ø20",
+            "raw": "PPR Клипсы 020",
+            "score": 0.97569,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 184,
+            "changes": {},
+            "original": {
+              "name": "PPR Клисы Ø20",
+              "sku": "К2020",
+              "barcode": "2980490040060"
+            }
+          },
+          "row_no": "9",
+          "name": "PPR Клисы Ø20",
+          "sku": "К2020",
+          "barcode": "2980490040060",
+          "actual": "112",
+          "book": "95",
+          "diff": "17",
+          "price": "20"
+        },
+        {
+          "name_box": [
+            51,
+            292,
+            129,
+            306
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              289,
+              290,
+              307
+            ],
+            "barcode": [
+              307,
+              287,
+              382,
+              306
+            ],
+            "row_no": [
+              28,
+              289,
+              45,
+              306
+            ],
+            "actual": [
+              405,
+              289,
+              423,
+              306
+            ],
+            "book": [
+              428,
+              289,
+              461,
+              307
+            ],
+            "diff": [
+              477,
+              290,
+              502,
+              306
+            ],
+            "price": [
+              530,
+              288,
+              563,
+              307
+            ]
+          },
+          "name_check": {
+            "original": "РPR Клипсы 025",
+            "bounds": [
+              51,
+              292,
+              129,
+              306
+            ],
+            "candidate": "PPR Клипсы Ø25",
+            "raw": "PPR Клипсы 025",
+            "score": 0.97499,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 185,
+            "changes": {},
+            "original": {
+              "name": "РPR Клипсы Ø25",
+              "sku": "К2525",
+              "barcode": "2980490056207"
+            }
+          },
+          "row_no": "10",
+          "name": "РPR Клипсы Ø25",
+          "sku": "К2525",
+          "barcode": "2980490056207",
+          "actual": "65",
+          "book": "62",
+          "diff": "3",
+          "price": "30"
+        },
+        {
+          "name_box": [
+            51,
+            307,
+            126,
+            320
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              303,
+              289,
+              322
+            ],
+            "barcode": [
+              309,
+              305,
+              381,
+              319
+            ],
+            "row_no": [
+              27,
+              303,
+              46,
+              321
+            ],
+            "actual": [
+              405,
+              304,
+              423,
+              322
+            ],
+            "book": [
+              424,
+              303,
+              461,
+              322
+            ],
+            "diff": [
+              469,
+              303,
+              503,
+              323
+            ],
+            "price": [
+              531,
+              303,
+              563,
+              322
+            ]
+          },
+          "name_check": {
+            "original": "РPR Клипсы 032",
+            "bounds": [
+              51,
+              307,
+              126,
+              320
+            ],
+            "candidate": "PPR Клипсы Ø32",
+            "raw": "PPR Клипсы 032",
+            "score": 0.97162,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 186,
+            "changes": {},
+            "original": {
+              "name": "РPR Клипсы Ø32",
+              "sku": "К3232",
+              "barcode": "2980490056214"
+            }
+          },
+          "row_no": "11",
+          "name": "РPR Клипсы Ø32",
+          "sku": "К3232",
+          "barcode": "2980490056214",
+          "actual": "98",
+          "book": "114",
+          "diff": "-16",
+          "price": "30"
+        },
+        {
+          "retry_check": {
+            "barcode": {
+              "original": "2880490072030",
+              "value": "2980490072030"
+            }
+          },
+          "name_box": [
+            51,
+            321,
+            129,
+            334
+          ],
+          "crop_boxes": {
+            "sku": [
+              253,
+              314,
+              290,
+              336
+            ],
+            "barcode": [
+              308,
+              317,
+              381,
+              335
+            ],
+            "row_no": [
+              27,
+              317,
+              46,
+              335
+            ],
+            "actual": [
+              400,
+              317,
+              424,
+              336
+            ],
+            "book": [
+              424,
+              317,
+              461,
+              336
+            ],
+            "diff": [
+              475,
+              316,
+              503,
+              336
+            ],
+            "price": [
+              530,
+              317,
+              563,
+              336
+            ]
+          },
+          "name_check": {
+            "original": "РРR Клигсы 240",
+            "bounds": [
+              51,
+              321,
+              129,
+              334
+            ],
+            "candidate": "PPR Клипсы Ø40",
+            "raw": "PPR Клипсы 240",
+            "score": 0.96623,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 187,
+            "changes": {},
+            "original": {
+              "name": "РРR Клигсы Ø40",
+              "sku": "К4040",
+              "barcode": "2880490072030"
+            }
+          },
+          "row_no": "12",
+          "name": "РРR Клигсы Ø40",
+          "sku": "К4040",
+          "barcode": "2880490072030",
+          "actual": "109",
+          "book": "101",
+          "diff": "8",
+          "price": "80"
+        },
+        {
+          "name_box": [
+            51,
+            335,
+            143,
+            348
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              331,
+              286,
+              350
+            ],
+            "barcode": [
+              308,
+              332,
+              381,
+              349
+            ],
+            "row_no": [
+              27,
+              332,
+              46,
+              349
+            ],
+            "actual": [
+              406,
+              332,
+              424,
+              350
+            ],
+            "book": [
+              429,
+              331,
+              462,
+              350
+            ],
+            "diff": [
+              476,
+              331,
+              504,
+              350
+            ],
+            "price": [
+              526,
+              331,
+              563,
+              350
+            ]
+          },
+          "name_check": {
+            "original": "РPR Крестовина 032",
+            "bounds": [
+              51,
+              335,
+              143,
+              348
+            ],
+            "candidate": "PPR Крестовина Ø32",
+            "raw": "PPR Крестовина 032",
+            "score": 0.9842,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 188,
+            "changes": {},
+            "original": {
+              "name": "РPR Крестовина Ø32",
+              "sku": "КР32",
+              "barcode": "2980490056221"
+            }
+          },
+          "row_no": "13",
+          "name": "РPR Крестовина Ø32",
+          "sku": "КР32",
+          "barcode": "2980490056221",
+          "actual": "15",
+          "book": "15",
+          "diff": "0",
+          "price": "240"
+        },
+        {
+          "name_box": [
+            51,
+            349,
+            117,
+            362
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              345,
+              288,
+              363
+            ],
+            "barcode": [
+              309,
+              347,
+              381,
+              361
+            ],
+            "row_no": [
+              28,
+              346,
+              45,
+              363
+            ],
+            "actual": [
+              410,
+              347,
+              422,
+              361
+            ],
+            "book": [
+              433,
+              345,
+              461,
+              364
+            ],
+            "diff": [
+              477,
+              345,
+              503,
+              364
+            ],
+            "price": [
+              526,
+              345,
+              563,
+              363
+            ]
+          },
+          "name_check": {
+            "original": "РРR Мост 020",
+            "bounds": [
+              51,
+              349,
+              117,
+              362
+            ],
+            "candidate": "PPR Moст Ø20",
+            "raw": "PPR Moст 820",
+            "score": 0.8941,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 189,
+            "changes": {},
+            "original": {
+              "name": "РРR Мост Ø20",
+              "sku": "ПМ20",
+              "barcode": "2980490015303"
+            }
+          },
+          "row_no": "14",
+          "name": "РРR Мост Ø20",
+          "sku": "ПМ20",
+          "barcode": "2980490015303",
+          "actual": "1",
+          "book": "0",
+          "diff": "1",
+          "price": "200"
+        },
+        {
+          "name_box": [
+            51,
+            363,
+            116,
+            377
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              359,
+              288,
+              377
+            ],
+            "barcode": [
+              308,
+              360,
+              382,
+              377
+            ],
+            "row_no": [
+              27,
+              360,
+              46,
+              377
+            ],
+            "actual": [
+              410,
+              362,
+              422,
+              376
+            ],
+            "book": [
+              433,
+              359,
+              461,
+              379
+            ],
+            "diff": [
+              476,
+              359,
+              504,
+              379
+            ],
+            "price": [
+              526,
+              359,
+              563,
+              377
+            ]
+          },
+          "name_check": {
+            "original": "PPR Мост 025",
+            "bounds": [
+              51,
+              363,
+              116,
+              377
+            ],
+            "candidate": "PPR Mост Ø25",
+            "raw": "PPR Mост 025",
+            "score": 0.94991,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 190,
+            "changes": {},
+            "original": {
+              "name": "PPR Мост Ø25",
+              "sku": "ПМ25",
+              "barcode": "2980490056245"
+            }
+          },
+          "row_no": "15",
+          "name": "PPR Мост Ø25",
+          "sku": "ПМ25",
+          "barcode": "2980490056245",
+          "actual": "5",
+          "book": "5",
+          "diff": "0",
+          "price": "230"
+        },
+        {
+          "name_box": [
+            51,
+            378,
+            116,
+            391
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              373,
+              288,
+              393
+            ],
+            "barcode": [
+              308,
+              374,
+              382,
+              392
+            ],
+            "row_no": [
+              27,
+              374,
+              46,
+              392
+            ],
+            "actual": [
+              410,
+              375,
+              423,
+              391
+            ],
+            "book": [
+              433,
+              373,
+              461,
+              393
+            ],
+            "diff": [
+              476,
+              373,
+              504,
+              393
+            ],
+            "price": [
+              527,
+              373,
+              563,
+              393
+            ]
+          },
+          "name_check": {
+            "original": "РPR Мост 032",
+            "bounds": [
+              51,
+              378,
+              116,
+              391
+            ],
+            "candidate": "PPR Mост Ø32",
+            "raw": "PPR Mост 032",
+            "score": 0.95423,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 191,
+            "changes": {},
+            "original": {
+              "name": "РPR Мост Ø32",
+              "sku": "ПМ32",
+              "barcode": "2980490056238"
+            }
+          },
+          "row_no": "16",
+          "name": "РPR Мост Ø32",
+          "sku": "ПМ32",
+          "barcode": "2980490056238",
+          "actual": "9",
+          "book": "9",
+          "diff": "0",
+          "price": "480"
+        },
+        {
+          "name_box": [
+            51,
+            392,
+            124,
+            405
+          ],
+          "crop_boxes": {
+            "sku": [
+              254,
+              388,
+              283,
+              407
+            ],
+            "barcode": [
+              308,
+              389,
+              381,
+              406
+            ],
+            "row_no": [
+              27,
+              389,
+              45,
+              406
+            ],
+            "actual": [
+              404,
+              389,
+              423,
+              406
+            ],
+            "book": [
+              428,
+              389,
+              461,
+              407
+            ],
+            "diff": [
+              472,
+              389,
+              503,
+              407
+            ],
+            "price": [
+              530,
+              388,
+              563,
+              407
+            ]
+          },
+          "name_check": {
+            "original": "РPR Муфта 020",
+            "bounds": [
+              51,
+              392,
+              124,
+              405
+            ],
+            "candidate": "PPR Муфта Ø20",
+            "raw": "PPR Муфта 820",
+            "score": 0.93269,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 192,
+            "changes": {},
+            "original": {
+              "name": "РPR Муфта Ø20",
+              "sku": "М20",
+              "barcode": "2980490040084"
+            }
+          },
+          "row_no": "17",
+          "name": "РPR Муфта Ø20",
+          "sku": "М20",
+          "barcode": "2980490040084",
+          "actual": "73",
+          "book": "59",
+          "diff": "14",
+          "price": "40"
+        },
+        {
+          "name_box": [
+            51,
+            406,
+            123,
+            419
+          ],
+          "crop_boxes": {
+            "sku": [
+              254,
+              402,
+              281,
+              421
+            ],
+            "barcode": [
+              308,
+              403,
+              382,
+              420
+            ],
+            "row_no": [
+              27,
+              403,
+              46,
+              420
+            ],
+            "actual": [
+              402,
+              403,
+              423,
+              420
+            ],
+            "book": [
+              425,
+              403,
+              461,
+              421
+            ],
+            "diff": [
+              476,
+              404,
+              502,
+              420
+            ],
+            "price": [
+              531,
+              402,
+              563,
+              421
+            ]
+          },
+          "name_check": {
+            "original": "РPR Муфта 025",
+            "bounds": [
+              51,
+              406,
+              123,
+              419
+            ],
+            "candidate": "PPR Mуфта Ø25",
+            "raw": "PPR Mуфта 025",
+            "score": 0.95882,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 193,
+            "changes": {},
+            "original": {
+              "name": "РPR Муфта Ø25",
+              "sku": "М25",
+              "barcode": "2980490055811"
+            }
+          },
+          "row_no": "18",
+          "name": "РPR Муфта Ø25",
+          "sku": "М25",
+          "barcode": "2980490055811",
+          "actual": "139",
+          "book": "143",
+          "diff": "-4",
+          "price": "60"
+        },
+        {
+          "name_box": [
+            51,
+            420,
+            123,
+            433
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              416,
+              282,
+              435
+            ],
+            "barcode": [
+              307,
+              417,
+              380,
+              434
+            ],
+            "row_no": [
+              27,
+              417,
+              46,
+              434
+            ],
+            "actual": [
+              405,
+              417,
+              423,
+              435
+            ],
+            "book": [
+              428,
+              417,
+              461,
+              435
+            ],
+            "diff": [
+              475,
+              416,
+              504,
+              435
+            ],
+            "price": [
+              530,
+              416,
+              563,
+              435
+            ]
+          },
+          "name_check": {
+            "original": "РPR Муфта 032",
+            "bounds": [
+              51,
+              420,
+              123,
+              433
+            ],
+            "candidate": "PPR Муфта Ø32",
+            "raw": "PPR Муфта 032",
+            "score": 0.95913,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 194,
+            "changes": {},
+            "original": {
+              "name": "РPR Муфта Ø32",
+              "sku": "М32",
+              "barcode": "2980490055828"
+            }
+          },
+          "row_no": "19",
+          "name": "РPR Муфта Ø32",
+          "sku": "М32",
+          "barcode": "2980490055828",
+          "actual": "25",
+          "book": "30",
+          "diff": "-5",
+          "price": "90"
+        },
+        {
+          "retry_check": {
+            "barcode": {
+              "original": "2880480056283",
+              "value": "2980490056283"
+            }
+          },
+          "name_box": [
+            51,
+            434,
+            124,
+            447
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              429,
+              282,
+              449
+            ],
+            "barcode": [
+              307,
+              430,
+              380,
+              448
+            ],
+            "row_no": [
+              26,
+              431,
+              45,
+              448
+            ],
+            "actual": [
+              405,
+              430,
+              423,
+              448
+            ],
+            "book": [
+              429,
+              430,
+              461,
+              449
+            ],
+            "diff": [
+              476,
+              430,
+              503,
+              450
+            ],
+            "price": [
+              527,
+              430,
+              562,
+              449
+            ]
+          },
+          "name_check": {
+            "original": "РРR Муфта 040",
+            "bounds": [
+              51,
+              434,
+              124,
+              447
+            ],
+            "candidate": "PPR Муфта Ø40",
+            "raw": "PPR Муфта 040",
+            "score": 0.92854,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 195,
+            "changes": {},
+            "original": {
+              "name": "РРR Муфта Ø40",
+              "sku": "М40",
+              "barcode": "2880480056283"
+            }
+          },
+          "row_no": "20",
+          "name": "РРR Муфта Ø40",
+          "sku": "М40",
+          "barcode": "2880480056283",
+          "actual": "17",
+          "book": "11",
+          "diff": "6",
+          "price": "160"
+        },
+        {
+          "name_box": [
+            51,
+            448,
+            123,
+            462
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              443,
+              282,
+              463
+            ],
+            "barcode": [
+              309,
+              445,
+              381,
+              462
+            ],
+            "row_no": [
+              26,
+              446,
+              45,
+              463
+            ],
+            "actual": [
+              412,
+              448,
+              421,
+              460
+            ],
+            "book": [
+              433,
+              444,
+              461,
+              463
+            ],
+            "diff": [
+              476,
+              444,
+              504,
+              464
+            ],
+            "price": [
+              527,
+              444,
+              563,
+              463
+            ]
+          },
+          "name_check": {
+            "original": "PPR Муфта 050",
+            "bounds": [
+              51,
+              448,
+              123,
+              462
+            ],
+            "candidate": "PPR Mуфта Ø50",
+            "raw": "PPR Mуфта 050",
+            "score": 0.96173,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 196,
+            "changes": {},
+            "original": {
+              "name": "PPR Муфта Ø50",
+              "sku": "М50",
+              "barcode": "2980490056276"
+            }
+          },
+          "row_no": "21",
+          "name": "PPR Муфта Ø50",
+          "sku": "М50",
+          "barcode": "2980490056276",
+          "actual": "4",
+          "book": "4",
+          "diff": "0",
+          "price": "280"
+        },
+        {
+          "name_box": [
+            51,
+            463,
+            171,
+            476
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              459,
+              288,
+              477
+            ],
+            "barcode": [
+              308,
+              460,
+              382,
+              477
+            ],
+            "row_no": [
+              27,
+              460,
+              45,
+              476
+            ],
+            "actual": [
+              406,
+              461,
+              424,
+              477
+            ],
+            "book": [
+              429,
+              459,
+              462,
+              478
+            ],
+            "diff": [
+              477,
+              459,
+              504,
+              478
+            ],
+            "price": [
+              526,
+              459,
+              563,
+              477
+            ]
+          },
+          "name_check": {
+            "original": "РPR Муфта Разборная 020",
+            "bounds": [
+              51,
+              463,
+              171,
+              476
+            ],
+            "candidate": "PPR Муфта Разборная Ø20",
+            "raw": "PPR Муфта Разборная 020",
+            "score": 0.9779,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 197,
+            "changes": {},
+            "original": {
+              "name": "РPR Муфта Разборная Ø20",
+              "sku": "МР20",
+              "barcode": "2980490040299"
+            }
+          },
+          "row_no": "22",
+          "name": "РPR Муфта Разборная Ø20",
+          "sku": "МР20",
+          "barcode": "2980490040299",
+          "actual": "18",
+          "book": "18",
+          "diff": "0",
+          "price": "330"
+        },
+        {
+          "name_box": [
+            51,
+            477,
+            247,
+            490
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              474,
+              297,
+              491
+            ],
+            "barcode": [
+              307,
+              474,
+              381,
+              491
+            ],
+            "row_no": [
+              26,
+              474,
+              46,
+              491
+            ],
+            "actual": [
+              405,
+              474,
+              424,
+              491
+            ],
+            "book": [
+              429,
+              473,
+              461,
+              492
+            ],
+            "diff": [
+              476,
+              473,
+              504,
+              492
+            ],
+            "price": [
+              520,
+              473,
+              563,
+              491
+            ]
+          },
+          "name_check": {
+            "original": "РРR ОбраныЙ Клапан О32 ВЕРТИКАЛЬНЫЙ",
+            "bounds": [
+              51,
+              477,
+              247,
+              490
+            ],
+            "candidate": "PPR Обратный Клапан Ø32 ВЕРТИКАЛЬНЫЙ",
+            "raw": "PPR Обратный Клапан 032 ВЕРТИКАЛЬНЫЙ",
+            "score": 0.9677,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 198,
+            "changes": {},
+            "original": {
+              "name": "РРR ОбраныЙ Клапан Ø32 ВЕРТИКАЛЬНЫЙ",
+              "sku": "6176651",
+              "barcode": "2980490149763"
+            }
+          },
+          "row_no": "23",
+          "name": "РРR ОбраныЙ Клапан Ø32 ВЕРТИКАЛЬНЫЙ",
+          "sku": "6176651",
+          "barcode": "2980490149763",
+          "actual": "13",
+          "book": "13",
+          "diff": "0",
+          "price": "1 180"
+        },
+        {
+          "name_box": [
+            51,
+            491,
+            122,
+            504
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              486,
+              281,
+              506
+            ],
+            "barcode": [
+              307,
+              487,
+              380,
+              505
+            ],
+            "row_no": [
+              26,
+              488,
+              46,
+              505
+            ],
+            "actual": [
+              400,
+              488,
+              423,
+              505
+            ],
+            "book": [
+              428,
+              487,
+              461,
+              506
+            ],
+            "diff": [
+              477,
+              488,
+              502,
+              505
+            ],
+            "price": [
+              530,
+              487,
+              562,
+              506
+            ]
+          },
+          "name_check": {
+            "original": "РРR ОтВОд 020",
+            "bounds": [
+              51,
+              491,
+              122,
+              504
+            ],
+            "candidate": "PPR Отвод Ø20",
+            "raw": "PPR Отвод 020",
+            "score": 0.98023,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 199,
+            "changes": {},
+            "original": {
+              "name": "РРR ОтВОд Ø20",
+              "sku": "020",
+              "barcode": "2980490040053"
+            }
+          },
+          "row_no": "24",
+          "name": "РРR ОтВОд Ø20",
+          "sku": "020",
+          "barcode": "2980490040053",
+          "actual": "104",
+          "book": "99",
+          "diff": "5",
+          "price": "40"
+        },
+        {
+          "name_box": [
+            51,
+            505,
+            121,
+            518
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              501,
+              281,
+              520
+            ],
+            "barcode": [
+              308,
+              502,
+              381,
+              519
+            ],
+            "row_no": [
+              26,
+              502,
+              46,
+              519
+            ],
+            "actual": [
+              401,
+              503,
+              423,
+              519
+            ],
+            "book": [
+              424,
+              502,
+              461,
+              520
+            ],
+            "diff": [
+              476,
+              503,
+              502,
+              519
+            ],
+            "price": [
+              531,
+              501,
+              563,
+              520
+            ]
+          },
+          "name_check": {
+            "original": "РPR Отвод 025",
+            "bounds": [
+              51,
+              505,
+              121,
+              518
+            ],
+            "candidate": "PPR Отвод Ø25",
+            "raw": "PPR Отвод 025",
+            "score": 0.95902,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 200,
+            "changes": {},
+            "original": {
+              "name": "РPR Отвод Ø25",
+              "sku": "025",
+              "barcode": "2980490055859"
+            }
+          },
+          "row_no": "25",
+          "name": "РPR Отвод Ø25",
+          "sku": "025",
+          "barcode": "2980490055859",
+          "actual": "166",
+          "book": "171",
+          "diff": "-5",
+          "price": "70"
+        },
+        {
+          "retry_check": {
+            "name": {
+              "original": "РPR Отвод 282",
+              "value": null
+            }
+          },
+          "name_box": [
+            51,
+            519,
+            122,
+            532
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              515,
+              281,
+              534
+            ],
+            "barcode": [
+              309,
+              517,
+              380,
+              531
+            ],
+            "row_no": [
+              26,
+              516,
+              46,
+              533
+            ],
+            "actual": [
+              400,
+              516,
+              424,
+              534
+            ],
+            "book": [
+              423,
+              515,
+              461,
+              533
+            ],
+            "diff": [
+              471,
+              515,
+              503,
+              534
+            ],
+            "price": [
+              526,
+              515,
+              562,
+              533
+            ]
+          },
+          "name_check": {
+            "original": "РPR Отвод 282",
+            "bounds": [
+              51,
+              519,
+              122,
+              532
+            ],
+            "candidate": "PPR Отвод Ø32",
+            "raw": "PPR Отвод 032",
+            "score": 0.95165,
+            "diameter_confirmed": true,
+            "review": true
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 201,
+            "changes": {},
+            "original": {
+              "name": "РPR Отвод 282",
+              "sku": "032",
+              "barcode": "2980490055453"
+            }
+          },
+          "row_no": "26",
+          "name": "PPR Отвод Ø32",
+          "sku": "032",
+          "barcode": "2980490055453",
+          "actual": "272",
+          "book": "249",
+          "diff": "23",
+          "price": "110"
+        },
+        {
+          "name_box": [
+            51,
+            533,
+            121,
+            547
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              529,
+              282,
+              548
+            ],
+            "barcode": [
+              308,
+              530,
+              381,
+              547
+            ],
+            "row_no": [
+              26,
+              530,
+              45,
+              547
+            ],
+            "actual": [
+              405,
+              530,
+              423,
+              547
+            ],
+            "book": [
+              428,
+              530,
+              461,
+              548
+            ],
+            "diff": [
+              476,
+              529,
+              504,
+              548
+            ],
+            "price": [
+              526,
+              529,
+              563,
+              548
+            ]
+          },
+          "name_check": {
+            "original": "РPR Отвод 040",
+            "bounds": [
+              51,
+              533,
+              121,
+              547
+            ],
+            "candidate": "PPR Отвод Ø40",
+            "raw": "PPR Отвод 040",
+            "score": 0.95682,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 202,
+            "changes": {},
+            "original": {
+              "name": "РPR Отвод Ø40",
+              "sku": "040",
+              "barcode": "2980490056269"
+            }
+          },
+          "row_no": "27",
+          "name": "РPR Отвод Ø40",
+          "sku": "040",
+          "barcode": "2980490056269",
+          "actual": "33",
+          "book": "33",
+          "diff": "0",
+          "price": "250"
+        },
+        {
+          "retry_check": {
+            "barcode": {
+              "original": "2880490056252",
+              "value": "2980490056252"
+            }
+          },
+          "name_box": [
+            51,
+            548,
+            122,
+            561
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              543,
+              281,
+              563
+            ],
+            "barcode": [
+              308,
+              544,
+              382,
+              562
+            ],
+            "row_no": [
+              26,
+              544,
+              45,
+              562
+            ],
+            "actual": [
+              409,
+              546,
+              422,
+              562
+            ],
+            "book": [
+              432,
+              544,
+              461,
+              564
+            ],
+            "diff": [
+              476,
+              544,
+              503,
+              564
+            ],
+            "price": [
+              526,
+              544,
+              562,
+              563
+            ]
+          },
+          "name_check": {
+            "original": "РPRОтвод 250",
+            "bounds": [
+              51,
+              548,
+              122,
+              561
+            ],
+            "candidate": "PPR Отвод Ø50",
+            "raw": "PPR Отвод 250",
+            "score": 0.96337,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 203,
+            "changes": {},
+            "original": {
+              "name": "РPRОтвод Ø50",
+              "sku": "050",
+              "barcode": "2880490056252"
+            }
+          },
+          "row_no": "28",
+          "name": "РPRОтвод Ø50",
+          "sku": "050",
+          "barcode": "2880490056252",
+          "actual": "8",
+          "book": "6",
+          "diff": "2",
+          "price": "420"
+        },
+        {
+          "name_box": [
+            51,
+            562,
+            155,
+            575
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              559,
+              296,
+              577
+            ],
+            "barcode": [
+              307,
+              558,
+              380,
+              575
+            ],
+            "row_no": [
+              26,
+              559,
+              45,
+              576
+            ],
+            "book": [
+              433,
+              558,
+              462,
+              578
+            ],
+            "diff": [
+              476,
+              558,
+              504,
+              577
+            ],
+            "price": [
+              519,
+              557,
+              563,
+              578
+            ]
+          },
+          "name_check": {
+            "original": "РPR Планка 020/15 О",
+            "bounds": [
+              51,
+              562,
+              155,
+              575
+            ],
+            "candidate": "PPR Ппанка Ø20/15@",
+            "raw": "PPR Ппанка 020/15@",
+            "score": 0.9654,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 204,
+            "changes": {},
+            "original": {
+              "name": "РPR Планка Ø20/15 О",
+              "sku": "ПП2015",
+              "barcode": "2980490072023"
+            }
+          },
+          "row_no": "29",
+          "name": "РPR Планка Ø20/15 О",
+          "sku": "ПП2015",
+          "barcode": "2980490072023",
+          "actual": "7",
+          "book": "7",
+          "diff": "0",
+          "price": "1 030"
+        },
+        {
+          "name_box": [
+            51,
+            576,
+            138,
+            589
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              573,
+              296,
+              591
+            ],
+            "barcode": [
+              308,
+              573,
+              381,
+              590
+            ],
+            "row_no": [
+              27,
+              573,
+              45,
+              590
+            ],
+            "actual": [
+              406,
+              573,
+              423,
+              590
+            ],
+            "book": [
+              430,
+              573,
+              462,
+              591
+            ],
+            "diff": [
+              476,
+              574,
+              502,
+              590
+            ],
+            "price": [
+              520,
+              573,
+              563,
+              590
+            ]
+          },
+          "name_check": {
+            "original": "PPR Планка 025/15",
+            "bounds": [
+              51,
+              576,
+              138,
+              589
+            ],
+            "candidate": "PPR Планка Ø25/15",
+            "raw": "PPR Планка 025/15",
+            "score": 0.98092,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 205,
+            "changes": {},
+            "original": {
+              "name": "PPR Планка Ø25/15",
+              "sku": "ПП2515",
+              "barcode": "2980490038555"
+            }
+          },
+          "row_no": "30",
+          "name": "PPR Планка Ø25/15",
+          "sku": "ПП2515",
+          "barcode": "2980490038555",
+          "actual": "12",
+          "book": "13",
+          "diff": "-1",
+          "price": "1 100"
+        },
+        {
+          "name_box": [
+            51,
+            590,
+            140,
+            603
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              586,
+              282,
+              605
+            ],
+            "barcode": [
+              308,
+              587,
+              381,
+              604
+            ],
+            "row_no": [
+              26,
+              587,
+              46,
+              604
+            ],
+            "actual": [
+              400,
+              587,
+              424,
+              605
+            ],
+            "book": [
+              424,
+              587,
+              461,
+              605
+            ],
+            "diff": [
+              475,
+              586,
+              503,
+              605
+            ],
+            "price": [
+              530,
+              586,
+              563,
+              605
+            ]
+          },
+          "name_check": {
+            "original": "РFR Попуотвод 020",
+            "bounds": [
+              51,
+              590,
+              140,
+              603
+            ],
+            "candidate": "PPR Попуотвод Ø20",
+            "raw": "PPR Попуотвод 020",
+            "score": 0.96221,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 206,
+            "changes": {},
+            "original": {
+              "name": "РFR Попуотвод Ø20",
+              "sku": "П20",
+              "barcode": "2980490015297"
+            }
+          },
+          "row_no": "31",
+          "name": "РFR Попуотвод Ø20",
+          "sku": "П20",
+          "barcode": "2980490015297",
+          "actual": "227",
+          "book": "230",
+          "diff": "-3",
+          "price": "80"
+        },
+        {
+          "retry_check": {
+            "barcode": {
+              "original": "2980490055886",
+              "value": null
+            }
+          },
+          "name_box": [
+            51,
+            604,
+            140,
+            617
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              599,
+              281,
+              620
+            ],
+            "barcode": [
+              308,
+              600,
+              381,
+              618
+            ],
+            "row_no": [
+              26,
+              601,
+              45,
+              618
+            ],
+            "actual": [
+              401,
+              601,
+              423,
+              618
+            ],
+            "book": [
+              424,
+              600,
+              461,
+              619
+            ],
+            "diff": [
+              477,
+              601,
+              503,
+              618
+            ],
+            "price": [
+              530,
+              600,
+              563,
+              619
+            ]
+          },
+          "name_check": {
+            "original": "PFR Попуотвод 025",
+            "bounds": [
+              51,
+              604,
+              140,
+              617
+            ],
+            "candidate": "PPR Попуотвод Ø25",
+            "raw": "PPR Попуотвод 025",
+            "score": 0.95026,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 207,
+            "changes": {},
+            "original": {
+              "name": "PFR Попуотвод Ø25",
+              "sku": "П25",
+              "barcode": "2980490055886"
+            }
+          },
+          "row_no": "32",
+          "name": "PFR Попуотвод Ø25",
+          "sku": "П25",
+          "barcode": "2980490055886",
+          "actual": "139",
+          "book": "139",
+          "diff": "0",
+          "price": "80"
+        },
+        {
+          "name_box": [
+            51,
+            618,
+            140,
+            632
+          ],
+          "crop_boxes": {
+            "sku": [
+              253,
+              612,
+              281,
+              635
+            ],
+            "barcode": [
+              307,
+              614,
+              381,
+              631
+            ],
+            "row_no": [
+              26,
+              615,
+              45,
+              632
+            ],
+            "actual": [
+              405,
+              616,
+              423,
+              633
+            ],
+            "book": [
+              425,
+              615,
+              461,
+              633
+            ],
+            "diff": [
+              470,
+              615,
+              503,
+              633
+            ],
+            "price": [
+              528,
+              615,
+              563,
+              633
+            ]
+          },
+          "name_check": {
+            "original": "PPR Попуотвод 032",
+            "bounds": [
+              51,
+              618,
+              140,
+              632
+            ],
+            "candidate": "PPR Попуотвод Ø32",
+            "raw": "PPR Попуотвод 032",
+            "score": 0.95685,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 208,
+            "changes": {},
+            "original": {
+              "name": "PPR Попуотвод Ø32",
+              "sku": "П32",
+              "barcode": "2980490068583"
+            }
+          },
+          "row_no": "33",
+          "name": "PPR Попуотвод Ø32",
+          "sku": "П32",
+          "barcode": "2980490068583",
+          "actual": "82",
+          "book": "106",
+          "diff": "-24",
+          "price": "120"
+        },
+        {
+          "name_box": [
+            51,
+            633,
+            140,
+            646
+          ],
+          "crop_boxes": {
+            "sku": [
+              254,
+              629,
+              281,
+              648
+            ],
+            "barcode": [
+              308,
+              630,
+              381,
+              647
+            ],
+            "row_no": [
+              27,
+              630,
+              45,
+              646
+            ],
+            "actual": [
+              406,
+              630,
+              424,
+              648
+            ],
+            "book": [
+              430,
+              629,
+              462,
+              648
+            ],
+            "diff": [
+              476,
+              629,
+              503,
+              648
+            ],
+            "price": [
+              527,
+              629,
+              562,
+              648
+            ]
+          },
+          "name_check": {
+            "original": "PFR Попуотвод 040",
+            "bounds": [
+              51,
+              633,
+              140,
+              646
+            ],
+            "candidate": "PPR Папуотвод Ø40",
+            "raw": "PPR Папуотвод 040",
+            "score": 0.94559,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 209,
+            "changes": {},
+            "original": {
+              "name": "PFR Попуотвод Ø40",
+              "sku": "П40",
+              "barcode": "2980490056375"
+            }
+          },
+          "row_no": "34",
+          "name": "PFR Попуотвод Ø40",
+          "sku": "П40",
+          "barcode": "2980490056375",
+          "actual": "18",
+          "book": "18",
+          "diff": "0",
+          "price": "230"
+        },
+        {
+          "name_box": [
+            51,
+            647,
+            140,
+            660
+          ],
+          "crop_boxes": {
+            "sku": [
+              254,
+              643,
+              282,
+              662
+            ],
+            "barcode": [
+              307,
+              643,
+              380,
+              660
+            ],
+            "row_no": [
+              27,
+              644,
+              45,
+              661
+            ],
+            "book": [
+              434,
+              643,
+              462,
+              662
+            ],
+            "diff": [
+              476,
+              643,
+              504,
+              663
+            ],
+            "price": [
+              527,
+              643,
+              563,
+              662
+            ]
+          },
+          "name_check": {
+            "original": "PFR Полуотвод О50",
+            "bounds": [
+              51,
+              647,
+              140,
+              660
+            ],
+            "candidate": "PPR Попуотвод Ø50",
+            "raw": "PPR Попуотвод 050",
+            "score": 0.95139,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 210,
+            "changes": {},
+            "original": {
+              "name": "PFR Полуотвод Ø50",
+              "sku": "П50",
+              "barcode": "2980490056368"
+            }
+          },
+          "row_no": "35",
+          "name": "PFR Полуотвод Ø50",
+          "sku": "П50",
+          "barcode": "2980490056368",
+          "actual": "1",
+          "book": "1",
+          "diff": "0",
+          "price": "380"
+        },
+        {
+          "ocr_row_no": 38,
+          "name_box": [
+            51,
+            661,
+            132,
+            674
+          ],
+          "crop_boxes": {
+            "sku": [
+              254,
+              657,
+              281,
+              677
+            ],
+            "barcode": [
+              308,
+              658,
+              379,
+              673
+            ],
+            "row_no": [
+              26,
+              658,
+              45,
+              675
+            ],
+            "actual": [
+              400,
+              658,
+              423,
+              675
+            ],
+            "book": [
+              423,
+              657,
+              461,
+              676
+            ],
+            "diff": [
+              476,
+              657,
+              503,
+              677
+            ],
+            "price": [
+              530,
+              657,
+              563,
+              676
+            ]
+          },
+          "name_check": {
+            "original": "РРRТройник 020",
+            "bounds": [
+              51,
+              661,
+              132,
+              674
+            ],
+            "candidate": "PPR Тройник Ø20",
+            "raw": "PPR Тройник 020",
+            "score": 0.97108,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 211,
+            "changes": {},
+            "original": {
+              "name": "РРRТройник Ø20",
+              "sku": "Т20",
+              "barcode": "2980490055767"
+            }
+          },
+          "row_no": "36",
+          "name": "РРRТройник Ø20",
+          "sku": "Т20",
+          "barcode": "2980490055767",
+          "actual": "166",
+          "book": "162",
+          "diff": "4",
+          "price": "60"
+        },
+        {
+          "retry_check": {
+            "name": {
+              "original": "РРRТройник Ø25",
+              "value": null
+            },
+            "sku": {
+              "original": "Т725",
+              "value": null
+            },
+            "barcode": {
+              "original": "2980490055781",
+              "value": "2980490055781"
+            }
+          },
+          "name_box": [
+            51,
+            675,
+            132,
+            688
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              671,
+              281,
+              690
+            ],
+            "barcode": [
+              308,
+              672,
+              381,
+              689
+            ],
+            "row_no": [
+              26,
+              672,
+              45,
+              689
+            ],
+            "actual": [
+              400,
+              673,
+              423,
+              689
+            ],
+            "book": [
+              423,
+              672,
+              461,
+              690
+            ],
+            "diff": [
+              476,
+              671,
+              503,
+              690
+            ],
+            "price": [
+              530,
+              671,
+              563,
+              690
+            ]
+          },
+          "name_check": {
+            "original": "РРRТройник 025",
+            "bounds": [
+              51,
+              675,
+              132,
+              688
+            ],
+            "candidate": "PPR Тройник Ø25",
+            "raw": "PPR Тройник 025",
+            "score": 0.97632,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": null,
+            "changes": {},
+            "original": {
+              "name": "РРRТройник Ø25",
+              "sku": "Т725",
+              "barcode": "2980490055781"
+            }
+          },
+          "row_no": "37",
+          "name": "РРRТройник Ø25",
+          "sku": "Т725",
+          "barcode": "2980490055781",
+          "actual": "155",
+          "book": "153",
+          "diff": "2",
+          "price": "90"
+        },
+        {
+          "name_box": [
+            51,
+            689,
+            142,
+            702
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              685,
+              290,
+              704
+            ],
+            "barcode": [
+              309,
+              686,
+              381,
+              703
+            ],
+            "row_no": [
+              26,
+              686,
+              46,
+              703
+            ],
+            "actual": [
+              405,
+              687,
+              423,
+              704
+            ],
+            "book": [
+              428,
+              686,
+              461,
+              704
+            ],
+            "diff": [
+              475,
+              686,
+              504,
+              704
+            ],
+            "price": [
+              527,
+              686,
+              563,
+              704
+            ]
+          },
+          "name_check": {
+            "original": "РPR Тройник 025/20",
+            "bounds": [
+              51,
+              689,
+              142,
+              702
+            ],
+            "candidate": "PPR Тройник Ø25/20",
+            "raw": "PPR Тройник 025/20",
+            "score": 0.99434,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 213,
+            "changes": {},
+            "original": {
+              "name": "РPR Тройник Ø25/20",
+              "sku": "Т2520",
+              "barcode": "2980490055798"
+            }
+          },
+          "row_no": "38",
+          "name": "РPR Тройник Ø25/20",
+          "sku": "Т2520",
+          "barcode": "2980490055798",
+          "actual": "35",
+          "book": "37",
+          "diff": "-2",
+          "price": "100"
+        },
+        {
+          "name_box": [
+            51,
+            703,
+            129,
+            717
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              699,
+              281,
+              719
+            ],
+            "barcode": [
+              309,
+              700,
+              382,
+              717
+            ],
+            "row_no": [
+              27,
+              700,
+              46,
+              717
+            ],
+            "actual": [
+              405,
+              700,
+              424,
+              718
+            ],
+            "book": [
+              429,
+              700,
+              461,
+              718
+            ],
+            "diff": [
+              470,
+              700,
+              503,
+              718
+            ],
+            "price": [
+              527,
+              700,
+              563,
+              718
+            ]
+          },
+          "name_check": {
+            "original": "РPR Тройник 032",
+            "bounds": [
+              51,
+              703,
+              129,
+              717
+            ],
+            "candidate": "PPR Тройник Ø32",
+            "raw": "PPR Тройник 032",
+            "score": 0.98153,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 214,
+            "changes": {},
+            "original": {
+              "name": "РPR Тройник Ø32",
+              "sku": "Т32",
+              "barcode": "2980490055774"
+            }
+          },
+          "row_no": "39",
+          "name": "РPR Тройник Ø32",
+          "sku": "Т32",
+          "barcode": "2980490055774",
+          "actual": "39",
+          "book": "49",
+          "diff": "-10",
+          "price": "170"
+        },
+        {
+          "name_box": [
+            51,
+            718,
+            142,
+            731
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              714,
+              289,
+              734
+            ],
+            "barcode": [
+              309,
+              716,
+              381,
+              731
+            ],
+            "row_no": [
+              26,
+              715,
+              45,
+              732
+            ],
+            "actual": [
+              405,
+              715,
+              423,
+              733
+            ],
+            "book": [
+              428,
+              714,
+              461,
+              734
+            ],
+            "diff": [
+              476,
+              714,
+              504,
+              734
+            ],
+            "price": [
+              527,
+              714,
+              563,
+              733
+            ]
+          },
+          "name_check": {
+            "original": "РPR Тройник 032/20",
+            "bounds": [
+              51,
+              718,
+              142,
+              731
+            ],
+            "candidate": "PPR Тройник Ø32/20",
+            "raw": "PPR Тройник 032/20",
+            "score": 0.99358,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 215,
+            "changes": {},
+            "original": {
+              "name": "РPR Тройник Ø32/20",
+              "sku": "Т3220",
+              "barcode": "2980490015273"
+            }
+          },
+          "row_no": "40",
+          "name": "РPR Тройник Ø32/20",
+          "sku": "Т3220",
+          "barcode": "2980490015273",
+          "actual": "83",
+          "book": "83",
+          "diff": "0",
+          "price": "190"
+        },
+        {
+          "name_box": [
+            51,
+            732,
+            142,
+            745
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              729,
+              290,
+              747
+            ],
+            "barcode": [
+              307,
+              728,
+              380,
+              745
+            ],
+            "row_no": [
+              27,
+              730,
+              45,
+              746
+            ],
+            "actual": [
+              405,
+              730,
+              424,
+              747
+            ],
+            "book": [
+              429,
+              729,
+              461,
+              747
+            ],
+            "diff": [
+              475,
+              728,
+              503,
+              747
+            ],
+            "price": [
+              527,
+              729,
+              563,
+              747
+            ]
+          },
+          "name_check": {
+            "original": "РPR Тройник 032/25",
+            "bounds": [
+              51,
+              732,
+              142,
+              745
+            ],
+            "candidate": "PPR Тройник Ø32/25",
+            "raw": "PPR Тройник 032/25",
+            "score": 0.99438,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 216,
+            "changes": {},
+            "original": {
+              "name": "РPR Тройник Ø32/25",
+              "sku": "Т3225",
+              "barcode": "2980490015280"
+            }
+          },
+          "row_no": "41",
+          "name": "РPR Тройник Ø32/25",
+          "sku": "Т3225",
+          "barcode": "2980490015280",
+          "actual": "34",
+          "book": "36",
+          "diff": "-2",
+          "price": "200"
+        },
+        {
+          "name_box": [
+            51,
+            746,
+            129,
+            759
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              742,
+              280,
+              762
+            ],
+            "barcode": [
+              308,
+              743,
+              382,
+              760
+            ],
+            "row_no": [
+              27,
+              743,
+              45,
+              760
+            ],
+            "actual": [
+              406,
+              743,
+              423,
+              761
+            ],
+            "book": [
+              429,
+              743,
+              461,
+              761
+            ],
+            "diff": [
+              476,
+              742,
+              504,
+              761
+            ],
+            "price": [
+              526,
+              742,
+              563,
+              761
+            ]
+          },
+          "name_check": {
+            "original": "РPR Тройник 040",
+            "bounds": [
+              51,
+              746,
+              129,
+              759
+            ],
+            "candidate": "PPR Тройник Ø40",
+            "raw": "PPR Тройник 040",
+            "score": 0.98854,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 217,
+            "changes": {},
+            "original": {
+              "name": "РPR Тройник Ø40",
+              "sku": "ТЧ0",
+              "barcode": "2980490056313"
+            }
+          },
+          "row_no": "42",
+          "name": "РPR Тройник Ø40",
+          "sku": "ТЧ0",
+          "barcode": "2980490056313",
+          "actual": "47",
+          "book": "47",
+          "diff": "0",
+          "price": "300"
+        },
+        {
+          "name_box": [
+            51,
+            760,
+            142,
+            773
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              757,
+              290,
+              775
+            ],
+            "barcode": [
+              308,
+              757,
+              382,
+              774
+            ],
+            "row_no": [
+              27,
+              757,
+              45,
+              774
+            ],
+            "actual": [
+              406,
+              757,
+              424,
+              775
+            ],
+            "book": [
+              429,
+              757,
+              462,
+              775
+            ],
+            "diff": [
+              476,
+              756,
+              504,
+              775
+            ],
+            "price": [
+              526,
+              756,
+              563,
+              775
+            ]
+          },
+          "name_check": {
+            "original": "РPR Тройник 040/20",
+            "bounds": [
+              51,
+              760,
+              142,
+              773
+            ],
+            "candidate": "PPR Тройник Ø40/20",
+            "raw": "PPR Тройник 040/20",
+            "score": 0.9843,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 218,
+            "changes": {},
+            "original": {
+              "name": "РPR Тройник Ø40/20",
+              "sku": "ТЧ020",
+              "barcode": "2980490056344"
+            }
+          },
+          "row_no": "43",
+          "name": "РPR Тройник Ø40/20",
+          "sku": "ТЧ020",
+          "barcode": "2980490056344",
+          "actual": "25",
+          "book": "25",
+          "diff": "0",
+          "price": "210"
+        },
+        {
+          "name_box": [
+            51,
+            774,
+            142,
+            788
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              770,
+              290,
+              789
+            ],
+            "barcode": [
+              307,
+              770,
+              380,
+              788
+            ],
+            "row_no": [
+              28,
+              773,
+              45,
+              787
+            ],
+            "actual": [
+              406,
+              771,
+              424,
+              790
+            ],
+            "book": [
+              429,
+              770,
+              461,
+              790
+            ],
+            "diff": [
+              475,
+              770,
+              504,
+              791
+            ],
+            "price": [
+              527,
+              770,
+              563,
+              790
+            ]
+          },
+          "name_check": {
+            "original": "РPR Тройник 040/25",
+            "bounds": [
+              51,
+              774,
+              142,
+              788
+            ],
+            "candidate": "PPR Тройник Ø40/25",
+            "raw": "PPR Тройник 040/25",
+            "score": 0.96997,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 219,
+            "changes": {},
+            "original": {
+              "name": "РPR Тройник Ø40/25",
+              "sku": "ТЧ025",
+              "barcode": "2980490056351"
+            }
+          },
+          "row_no": "44",
+          "name": "РPR Тройник Ø40/25",
+          "sku": "ТЧ025",
+          "barcode": "2980490056351",
+          "actual": "18",
+          "book": "25",
+          "diff": "-7",
+          "price": "300"
+        },
+        {
+          "name_box": [
+            51,
+            789,
+            145,
+            802
+          ],
+          "crop_boxes": {
+            "sku": [
+              255,
+              784,
+              290,
+              804
+            ],
+            "barcode": [
+              307,
+              786,
+              380,
+              803
+            ],
+            "row_no": [
+              27,
+              786,
+              46,
+              802
+            ],
+            "actual": [
+              413,
+              789,
+              421,
+              801
+            ],
+            "book": [
+              432,
+              784,
+              462,
+              804
+            ],
+            "diff": [
+              477,
+              784,
+              504,
+              805
+            ],
+            "price": [
+              526,
+              786,
+              563,
+              805
+            ]
+          },
+          "name_check": {
+            "original": "РРRТройник 040/32",
+            "bounds": [
+              51,
+              789,
+              145,
+              802
+            ],
+            "candidate": "PPR Тройник Ø40/32",
+            "raw": "PPR Тройник В40/32",
+            "score": 0.94375,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 220,
+            "changes": {},
+            "original": {
+              "name": "РРRТройник Ø40/32",
+              "sku": "ТЧ032",
+              "barcode": "2980490056320"
+            }
+          },
+          "row_no": "45",
+          "name": "РРRТройник Ø40/32",
+          "sku": "ТЧ032",
+          "barcode": "2980490056320",
+          "actual": "1",
+          "book": "0",
+          "diff": "1",
+          "price": "260"
+        },
+        {
+          "name_box": [
+            657,
+            66,
+            735,
+            79
+          ],
+          "crop_boxes": {
+            "sku": [
+              860,
+              62,
+              886,
+              81
+            ],
+            "barcode": [
+              914,
+              64,
+              987,
+              78
+            ],
+            "row_no": [
+              635,
+              65,
+              650,
+              78
+            ],
+            "actual": [
+              1018,
+              64,
+              1029,
+              79
+            ],
+            "book": [
+              1040,
+              62,
+              1068,
+              81
+            ],
+            "diff": [
+              1082,
+              62,
+              1111,
+              81
+            ],
+            "price": [
+              1133,
+              62,
+              1169,
+              80
+            ]
+          },
+          "name_check": {
+            "original": "РPR Тройник О50",
+            "bounds": [
+              657,
+              66,
+              735,
+              79
+            ],
+            "candidate": "PPR Тройник Ø50",
+            "raw": "PPR Тройник 050",
+            "score": 0.98838,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 221,
+            "changes": {},
+            "original": {
+              "name": "РPR Тройник Ø50",
+              "sku": "Т50",
+              "barcode": "2980490056337"
+            }
+          },
+          "row_no": "46",
+          "name": "РPR Тройник Ø50",
+          "sku": "Т50",
+          "barcode": "2980490056337",
+          "actual": "1",
+          "book": "1",
+          "diff": "0",
+          "price": "530"
+        },
+        {
+          "name_box": [
+            657,
+            80,
+            748,
+            93
+          ],
+          "crop_boxes": {
+            "sku": [
+              861,
+              76,
+              895,
+              95
+            ],
+            "barcode": [
+              914,
+              76,
+              988,
+              94
+            ],
+            "row_no": [
+              635,
+              78,
+              650,
+              93
+            ],
+            "actual": [
+              1017,
+              77,
+              1029,
+              94
+            ],
+            "book": [
+              1039,
+              76,
+              1067,
+              96
+            ],
+            "diff": [
+              1083,
+              76,
+              1110,
+              96
+            ],
+            "price": [
+              1133,
+              76,
+              1169,
+              95
+            ]
+          },
+          "name_check": {
+            "original": "РPR Тройник 050/20",
+            "bounds": [
+              657,
+              80,
+              748,
+              93
+            ],
+            "candidate": "PPR Тройник Ø50/20",
+            "raw": "PPR Тройник 050/20",
+            "score": 0.98269,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 222,
+            "changes": {},
+            "original": {
+              "name": "РPR Тройник Ø50/20",
+              "sku": "Т5020",
+              "barcode": "2980490103604"
+            }
+          },
+          "row_no": "47",
+          "name": "РPR Тройник Ø50/20",
+          "sku": "Т5020",
+          "barcode": "2980490103604",
+          "actual": "6",
+          "book": "6",
+          "diff": "0",
+          "price": "400"
+        },
+        {
+          "name_box": [
+            657,
+            94,
+            748,
+            107
+          ],
+          "crop_boxes": {
+            "sku": [
+              862,
+              90,
+              895,
+              109
+            ],
+            "barcode": [
+              914,
+              90,
+              987,
+              107
+            ],
+            "row_no": [
+              633,
+              91,
+              652,
+              108
+            ],
+            "actual": [
+              1016,
+              93,
+              1029,
+              108
+            ],
+            "book": [
+              1041,
+              92,
+              1066,
+              108
+            ],
+            "diff": [
+              1080,
+              90,
+              1110,
+              109
+            ],
+            "price": [
+              1133,
+              90,
+              1169,
+              109
+            ]
+          },
+          "name_check": {
+            "original": "РРR Тройник 050/32",
+            "bounds": [
+              657,
+              94,
+              748,
+              107
+            ],
+            "candidate": "PPR Тройник Ø50/32",
+            "raw": "PPR Тройник 050/32",
+            "score": 0.98845,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 223,
+            "changes": {},
+            "original": {
+              "name": "РРR Тройник Ø50/32",
+              "sku": "Т5032",
+              "barcode": "2980490095985"
+            }
+          },
+          "row_no": "48",
+          "name": "РРR Тройник Ø50/32",
+          "sku": "Т5032",
+          "barcode": "2980490095985",
+          "actual": "0",
+          "book": "1",
+          "diff": "-1",
+          "price": "350"
+        },
+        {
+          "name_box": [
+            657,
+            108,
+            732,
+            121
+          ],
+          "crop_boxes": {
+            "sku": [
+              861,
+              104,
+              887,
+              123
+            ],
+            "barcode": [
+              914,
+              104,
+              987,
+              121
+            ],
+            "row_no": [
+              633,
+              105,
+              651,
+              121
+            ],
+            "actual": [
+              1017,
+              106,
+              1029,
+              122
+            ],
+            "book": [
+              1040,
+              104,
+              1067,
+              123
+            ],
+            "diff": [
+              1083,
+              104,
+              1110,
+              123
+            ],
+            "price": [
+              1133,
+              104,
+              1169,
+              122
+            ]
+          },
+          "name_check": {
+            "original": "РPR Фильтр О20",
+            "bounds": [
+              657,
+              108,
+              732,
+              121
+            ],
+            "candidate": "PPR Филътр Ø20",
+            "raw": "PPR Филътр 020",
+            "score": 0.95816,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 224,
+            "changes": {},
+            "original": {
+              "name": "РPR Фильтр Ø20",
+              "sku": "Ф20",
+              "barcode": "2980490058737"
+            }
+          },
+          "row_no": "49",
+          "name": "РPR Фильтр Ø20",
+          "sku": "Ф20",
+          "barcode": "2980490058737",
+          "actual": "8",
+          "book": "8",
+          "diff": "0",
+          "price": "500"
+        },
+        {
+          "name_box": [
+            657,
+            122,
+            772,
+            136
+          ],
+          "crop_boxes": {
+            "sku": [
+              862,
+              118,
+              893,
+              137
+            ],
+            "barcode": [
+              914,
+              119,
+              987,
+              136
+            ],
+            "row_no": [
+              633,
+              120,
+              652,
+              136
+            ],
+            "book": [
+              1040,
+              118,
+              1067,
+              137
+            ],
+            "diff": [
+              1083,
+              118,
+              1110,
+              137
+            ],
+            "price": [
+              1132,
+              116,
+              1169,
+              138
+            ]
+          },
+          "name_check": {
+            "original": "PPR Фильтр 020 FORMUL",
+            "bounds": [
+              657,
+              122,
+              772,
+              136
+            ],
+            "candidate": "PPR Фильтр Ø20 FORMUL",
+            "raw": "PPR Фильтр 020 FORMUL",
+            "score": 0.9398,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 225,
+            "changes": {},
+            "original": {
+              "name": "PPR Фильтр Ø20 FORMUL",
+              "sku": "ФФ20",
+              "barcode": "2980490102959"
+            }
+          },
+          "row_no": "50",
+          "name": "PPR Фильтр Ø20 FORMUL",
+          "sku": "ФФ20",
+          "barcode": "2980490102959",
+          "actual": "1",
+          "book": "1",
+          "diff": "0",
+          "price": "680"
+        },
+        {
+          "name_box": [
+            657,
+            137,
+            732,
+            150
+          ],
+          "crop_boxes": {
+            "sku": [
+              862,
+              132,
+              887,
+              152
+            ],
+            "barcode": [
+              915,
+              135,
+              987,
+              150
+            ],
+            "row_no": [
+              633,
+              134,
+              651,
+              151
+            ],
+            "actual": [
+              1011,
+              134,
+              1030,
+              152
+            ],
+            "book": [
+              1035,
+              133,
+              1067,
+              153
+            ],
+            "diff": [
+              1083,
+              133,
+              1110,
+              153
+            ],
+            "price": [
+              1133,
+              133,
+              1169,
+              153
+            ]
+          },
+          "name_check": {
+            "original": "РPR Фильтр 025",
+            "bounds": [
+              657,
+              137,
+              732,
+              150
+            ],
+            "candidate": "PPR Филъьтр Ø25",
+            "raw": "PPR Филъьтр 025",
+            "score": 0.93828,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 226,
+            "changes": {},
+            "original": {
+              "name": "РPR Фильтр Ø25",
+              "sku": "Ф25",
+              "barcode": "2980490058713"
+            }
+          },
+          "row_no": "51",
+          "name": "РPR Фильтр Ø25",
+          "sku": "Ф25",
+          "barcode": "2980490058713",
+          "actual": "27",
+          "book": "27",
+          "diff": "0",
+          "price": "900"
+        },
+        {
+          "name_box": [
+            657,
+            151,
+            772,
+            164
+          ],
+          "crop_boxes": {
+            "sku": [
+              862,
+              147,
+              893,
+              166
+            ],
+            "barcode": [
+              914,
+              148,
+              988,
+              165
+            ],
+            "row_no": [
+              633,
+              148,
+              651,
+              165
+            ],
+            "actual": [
+              1015,
+              150,
+              1029,
+              165
+            ],
+            "book": [
+              1040,
+              149,
+              1066,
+              165
+            ],
+            "diff": [
+              1084,
+              149,
+              1109,
+              165
+            ],
+            "price": [
+              1133,
+              148,
+              1169,
+              166
+            ]
+          },
+          "name_check": {
+            "original": "PPR Фильтр 025 FORMUL",
+            "bounds": [
+              657,
+              151,
+              772,
+              164
+            ],
+            "candidate": "PPR Фильтр Ø25 FORMUL",
+            "raw": "PPR Фильтр 825 FORMUL",
+            "score": 0.9563,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 227,
+            "changes": {},
+            "original": {
+              "name": "PPR Фильтр Ø25 FORMUL",
+              "sku": "ФФ25",
+              "barcode": "2980490102966"
+            }
+          },
+          "row_no": "52",
+          "name": "PPR Фильтр Ø25 FORMUL",
+          "sku": "ФФ25",
+          "barcode": "2980490102966",
+          "actual": "6",
+          "book": "6",
+          "diff": "0",
+          "price": "960"
+        },
+        {
+          "name_box": [
+            657,
+            165,
+            732,
+            178
+          ],
+          "crop_boxes": {
+            "sku": [
+              862,
+              161,
+              887,
+              180
+            ],
+            "barcode": [
+              914,
+              162,
+              988,
+              179
+            ],
+            "row_no": [
+              633,
+              162,
+              652,
+              179
+            ],
+            "actual": [
+              1012,
+              161,
+              1030,
+              179
+            ],
+            "book": [
+              1036,
+              162,
+              1067,
+              180
+            ],
+            "diff": [
+              1084,
+              163,
+              1109,
+              179
+            ],
+            "price": [
+              1126,
+              161,
+              1169,
+              179
+            ]
+          },
+          "name_check": {
+            "original": "РPR Фильтр О32",
+            "bounds": [
+              657,
+              165,
+              732,
+              178
+            ],
+            "candidate": "PPR Фильтр Ø32",
+            "raw": "PPR Фильтр 032",
+            "score": 0.94703,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 228,
+            "changes": {},
+            "original": {
+              "name": "РPR Фильтр Ø32",
+              "sku": "Ф32",
+              "barcode": "2980490058720"
+            }
+          },
+          "row_no": "53",
+          "name": "РPR Фильтр Ø32",
+          "sku": "Ф32",
+          "barcode": "2980490058720",
+          "actual": "15",
+          "book": "15",
+          "diff": "0",
+          "price": "1 050"
+        },
+        {
+          "name_box": [
+            657,
+            179,
+            732,
+            192
+          ],
+          "crop_boxes": {
+            "sku": [
+              861,
+              175,
+              887,
+              194
+            ],
+            "barcode": [
+              914,
+              176,
+              988,
+              193
+            ],
+            "row_no": [
+              633,
+              176,
+              652,
+              193
+            ],
+            "actual": [
+              1015,
+              177,
+              1029,
+              192
+            ],
+            "book": [
+              1039,
+              175,
+              1067,
+              194
+            ],
+            "diff": [
+              1083,
+              175,
+              1110,
+              194
+            ],
+            "price": [
+              1124,
+              174,
+              1170,
+              195
+            ]
+          },
+          "name_check": {
+            "original": "РPR Фильтр 040",
+            "bounds": [
+              657,
+              179,
+              732,
+              192
+            ],
+            "candidate": "PPR Филътр Ø40",
+            "raw": "PPR Филътр 040",
+            "score": 0.95877,
+            "diameter_confirmed": true,
+            "review": false
+          },
+          "catalog_check": {
+            "status": "review",
+            "product_id": 229,
+            "changes": {},
+            "original": {
+              "name": "РPR Фильтр Ø40",
+              "sku": "Ф40",
+              "barcode": "2980490098511"
+            }
+          },
+          "row_no": "54",
+          "name": "РPR Фильтр Ø40",
+          "sku": "Ф40",
+          "barcode": "2980490098511",
+          "actual": "5",
+          "book": "5",
+          "diff": "0",
+          "price": "2 100"
+        },
+        {
+          "retry_check": {
+            "name": {
+              "original": "Затушка ППР серый 25 ако",
+              "value": null
+            }
+          },
+          "name_box": [
+            657,
+            193,
+            800,
+            206
+          ],
+          "crop_boxes": {
+            "sku": [
+              861,
+              188,
+              886,
+              208
+            ],
+            "barcode": [
+              915,
+              191,
+              987,
+              206
+            ],
+            "row_no": [
+              633,
+              189,
+              652,
+              207
+            ],
+            "actual": [
+              1010,
+              189,
+              1029,
+              207
+            ],
+            "book": [
+              1034,
+              189,
+              1066,
+              208
+            ],
+            "diff": [
+              1083,
+              189,
+              1110,
+              209
+            ],
+            "price": [
+              1136,
+              189,
+              1169,
+              208
+            ]
+          },
+          "name_check": {
+            "original": "Затушка ППР серый 25 ако",
+            "bounds": [
+              657,
+              193,
+              800,
+              206
+            ],
+            "candidate": "Затушка ППР серый 25 Јаkко",
+            "raw": "Затушка ППР серый 25 Јаkко",
+            "score": 0.89651,
+            "diameter_confirmed": false,
+            "review": true
+          },
+          "catalog_check": {
+            "status": "matched",
+            "product_id": 230,
+            "changes": {},
+            "original": {
+              "name": "Затушка ППР серый 25 ако",
+              "sku": "325",
+              "barcode": "2980490072047"
+            }
+          },
+          "row_no": "55",
+          "name": "Затушка ППР серый 25 Јаkко",
+          "sku": "325",
+          "barcode": "2980490072047",
+          "actual": "90",
+          "book": "89",
+          "diff": "1",
+          "price": "70"
+        },
+        {
+          "retry_check": {
+            "name": {
+              "original": "Клипсы ПГР белый 25 Jако Аднинистрация",
+              "value": null
+            }
+          },
+          "name_box": [
+            657,
+            207,
+            794,
+            221
+          ],
+          "crop_boxes": {
+            "sku": [
+              861,
+              204,
+              901,
+              222
+            ],
+            "barcode": [
+              914,
+              204,
+              988,
+              221
+            ],
+            "row_no": [
+              634,
+              205,
+              652,
+              221
+            ],
+            "actual": [
+              1006,
+              202,
+              1030,
+              222
+            ],
+            "book": [
+              1030,
+              204,
+              1066,
+              222
+            ],
+            "diff": [
+              1082,
+              204,
+              1110,
+              223
+            ],
+            "price": [
+              1137,
+              204,
+              1169,
+              223
+            ]
+          },
+          "name_check": {
+            "original": "Клипсы ПГР белый 25 Jако Аднинистрация",
+            "bounds": [
+              657,
+              207,
+              794,
+              221
+            ],
+            "candidate": "Клипсы ППРбелый 25 Јаkkо",
+            "raw": "Клипсы ППРбелый 25 Јаkkо",
+            "score": 0.9257,
+            "diameter_confirmed": false,
+            "review": true
+          },
+          "catalog_check": {
+            "status": "matched",
+            "product_id": 231,
+            "changes": {},
+            "original": {
+              "name": "Клипсы ПГР белый 25 Jако Аднинистрация",
+              "sku": "БК2525",
+              "barcode": "2980490205674"
+            }
+          },
+          "row_no": "56",
+          "name": "Клипсы ППРбелый 25 Јаkkо",
+          "sku": "БК2525",
+          "barcode": "2980490205674",
+          "actual": "137",
+          "book": "135",
+          "diff": "2",
+          "price": "50"
+        }
+      ]
+    },
+    "error": "UNIQUE constraint failed: revisions.digest",
+    "exception_type": "IntegrityError",
+    "traceback": "Traceback (most recent call last):\n  File \"C:\\Work\\Prj_40_Inventory_Analyzer\\app\\web\\routes.py\", line 107, in import_revision\n    cur=c.execute('INSERT INTO revisions(source,digest,number,date,warehouse,group_name,rows) VALUES(?,?,?,?,?,?,?)',\n        (p.name,digest,payload['number'],day,payload['warehouse'],payload['group'],json.dumps(rows,default=str,ensure_ascii=False)))\nsqlite3.IntegrityError: UNIQUE constraint failed: revisions.digest\n",
+    "collected_at": "2026-12-19T20:01:51.210686+00:00"
+  },
+  "document_type": "",
+  "retries": 0,
+  "status": "open",
+  "last_retry_at": null
+}

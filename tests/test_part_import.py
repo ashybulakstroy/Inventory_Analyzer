@@ -6,7 +6,7 @@ import pytest
 from fastapi import HTTPException
 from PIL import Image
 
-from app.documents.assembly import assemble, kind, span
+from app.documents.assembly import assemble, kind, span, progress
 from app.web import parts, routes
 
 db_module = importlib.import_module('app.database.db')
@@ -94,31 +94,75 @@ def test_reverse_order_and_duplicate(folders):
     assert len(list((parts.ROOT/'data/training/documents/inventory').glob('*')))==2
 
 
-def test_three_way_indexed_input_archive(folders):
+def test_only_saved_partial_metadata(folders,monkeypatch):
     image(folders['input'],'middle.png','red')
-    image(folders['input'],'start.png','blue')
-    image(folders['archive'],'tail.png','green')
-    candidates=parts.candidates('middle.png')
-    assert {v['folder'] for v in candidates}=={'input','archive'}
-    for item in candidates:
-        fragment=doc('head',1,2) if item['folder']=='input' else doc('tail',5,7)
-        parts.index(dict(fragment,**item))
-    assert not parts.candidates('middle.png')
+    start=image(folders['input'],'start.png','blue')
+    tail=image(folders['archive'],'tail.png','green')
+    import json
+    with closing(db_module.db()) as c, c:
+        for path,fragment in [(start,doc('head',1,2)),(tail,doc('tail',5,7))]:
+            c.execute('INSERT INTO part_scans VALUES(?,?)',
+                      (parts.identity(path)[1],json.dumps(fragment)))
+    assert parts.candidates('middle.png')==[]
+    def only_partial(folder):
+        assert folder=='partial'
+        return original(folder)
+    original=parts.images
+    monkeypatch.setattr(parts,'images',only_partial)
     result=routes.import_revision(doc('partial',3,4,source='middle.png'))
-    assert [r['row_no'] for r in result['rows']]==list(range(1,8))
-    with closing(db_module.db()) as c:
-        assert c.execute('select count(*) from revisions').fetchone()[0]==1
-        assert [tuple(r) for r in c.execute('select row_start,row_end from revision_files order by row_start')]==[(1,2),(3,4),(5,7)]
+    assert result['partial'] and start.exists() and tail.exists()
+    assert result['progress']['missing']==[[1,2]]
+
+
+def test_many_fragments_progress_and_gap(folders):
+    def send(role,first,last,color):
+        path=image(folders['input'],color+'.png',color)
+        return routes.import_revision(doc(role,first,last,source=path.name))
+    end=send('tail',9,10,'green')
+    assert end['progress']['missing']==[[1,8]]
+    assert end['progress']['remaining']=={'shortage':'20.00','extra':'0'}
+    send('partial',5,6,'red')
+    send('head',1,2,'blue')
+    send('partial',7,8,'yellow')
+    info=parts.reopen(end['source'])['progress']
+    assert info['missing']==[[3,4]] and info['received']==8 and info['total']==10
+    assert info['remaining']['shortage']=='5.00'
+    result=send('partial',3,4,'purple')
+    assert len(result['sources'])==5 and not parts.waiting()
+    assert [r['row_no'] for r in result['rows']]==list(range(1,11))
+    assert result['summary']['shortage']=='25.00'
 
 
 def test_wrong_totals_keep_both_pending(folders):
     image(folders['input'],'head.png','yellow')
     image(folders['input'],'tail.png','black')
     assert routes.import_revision(doc('tail',2,3,source='tail.png',shortage='5'))['partial']
-    assert routes.import_revision(doc('head',1,1,source='head.png'))['partial']
+    result=routes.import_revision(doc('head',1,1,source='head.png'))
+    assert result['partial'] and not result['progress']['missing']
+    assert result['progress']['remaining']['shortage']=='-2.50'
     assert len(parts.waiting())==2
     with closing(db_module.db()) as c:
         assert c.execute('SELECT COUNT(*) FROM revisions').fetchone()[0]==0
+
+
+def test_partial_progress_for_last_page():
+    tail=doc('tail',98,112,shortage='46400',extra='14690')
+    for row in tail['rows']:
+        row.update(price='0')
+    tail['rows'][0].update(price='2685')
+    tail['rows'][1].update(actual='3',diff='1',price='3160')
+    info=progress(tail,[tail])
+    assert info['missing']==[[1,97]]
+    assert info['received']==15 and info['total']==112
+    assert info['remaining']=={'shortage':'43715','extra':'11530'}
+
+
+def test_distinct_chains_not_silently_combined():
+    tail=doc('tail',5,6)
+    docs=[tail,doc('head',1,2),doc('partial',3,4),doc('head',1,4,pixel='other')]
+    assert not assemble(tail,docs)[0]
+    info=progress(tail,docs)
+    assert info['ambiguous'] and info['received']==2
 
 
 def test_single_unchanged(folders):
@@ -144,3 +188,20 @@ def test_same_pixels_only_listed_once(folders):
     image(folders['input'],'second.png','white')
     image(folders['input'],'third.png','black')
     assert routes.images()==['first.jpg','third.png']
+
+
+def test_legacy_import_still_in_input_is_hidden(folders):
+    original=image(folders['input'],'old.jpg','white')
+    copy=image(folders['input'],'a-copy.png','white')
+    image(folders['input'],'new.png','blue')
+    with closing(db_module.db()) as c, c:
+        c.execute("INSERT INTO revisions(source,digest,number,rows) VALUES(?,?,?,?)",
+                  ('renamed.jpg',parts.identity(original)[0],'738','[]'))
+    assert routes.images()==['new.png']
+    with pytest.raises(HTTPException) as exc:
+        routes.import_revision(doc('single',1,2,source=original.name))
+    assert exc.value.status_code==409 and '738' in exc.value.detail
+    with pytest.raises(HTTPException) as exc:
+        routes.upload_image({'data':base64.b64encode(copy.read_bytes()).decode()})
+    assert exc.value.status_code==409 and '738' in exc.value.detail
+    assert original.exists() and copy.exists() and not list(folders['archive'].iterdir())

@@ -10,6 +10,51 @@ from .dataset import build_dataset
 router = APIRouter(prefix="/training", tags=["training"])
 
 
+@router.get('/diameter')
+def diameter_samples(case_id: str = '', offset: int = 0, unmarked: bool = False):
+    from .diameter import samples
+    return samples(case_id.strip(), max(0, offset), unmarked)
+
+
+@router.post('/diameter/bulk')
+def diameter_bulk(ids: list[int], label: str, case_id: str = ''):
+    from .diameter import LABELS, database
+    if label not in LABELS or not ids:
+        raise HTTPException(400, 'Выберите класс и фрагменты')
+    case_id = case_id.strip()
+    with database() as c:
+        updated = c.executemany("""UPDATE samples SET label=?
+            WHERE id=? AND label IS NULL AND score>=0 AND (?='' OR case_id=?)""",
+            ((label, key, case_id, case_id) for key in set(ids))).rowcount
+    return {'updated': updated}
+
+
+@router.post('/diameter/label/{sample_id}')
+def diameter_label(sample_id: int, label: str):
+    from .diameter import LABELS, database
+    if label and label not in LABELS:
+        raise HTTPException(400, 'Неизвестный символ')
+    with database() as c:
+        if not c.execute('UPDATE samples SET label=? WHERE id=? AND score>=0', (label or None, sample_id)).rowcount:
+            raise HTTPException(404, 'Фрагмент не найден')
+    return {'ok': True}
+
+
+@router.get('/diameter/progress')
+def diameter_progress():
+    from .diameter import training_status
+    return training_status()
+
+
+@router.post('/diameter/train')
+def train_diameter():
+    from .diameter import train
+    try:
+        return train()
+    except RuntimeError as e:
+        raise HTTPException(409, str(e)) from e
+
+
 @router.get("/types")
 def training_types():
     from app.documents.registry import DocumentTypeRegistry

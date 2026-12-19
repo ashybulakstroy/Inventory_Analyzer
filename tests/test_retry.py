@@ -12,3 +12,11 @@ def test_two_models_required():
 def test_preserve_leading_zeros():
     group = [('00123',.96)] * 3
     assert consensus([group,group],False) == '00123'
+
+
+def test_confirmed_mark_does_not_override_size_disagreement():
+    a = [('Футорка 232', .98)]*3
+    b = [('Футорка 032', .98)]*3
+    assert consensus([a,b],True) is None
+    assert consensus([a,b],True,'Футорка Ø32') == 'Футорка Ø32'
+    assert consensus([a,[('Футорка 002', .98)]*3],True,'Футорка Ø32') is None

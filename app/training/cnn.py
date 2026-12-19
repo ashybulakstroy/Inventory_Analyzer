@@ -79,14 +79,19 @@ class CNNTrainer:
         self.criterion = nn.CrossEntropyLoss()
         self.history = []
 
-    def fit(self, X, y, X_val=None, y_val=None):
+    def fit(self, X, y, X_val=None, y_val=None, report=None):
+        from .control import EarlyStopping
         X = _to_tensor(X)
         y = torch.as_tensor(np.asarray(y), dtype=torch.long)
         n = len(X)
+        self.control = EarlyStopping(self.model,self.optimizer) if X_val is not None and y_val is not None and len(X_val) else None
+        if self.control:
+            vx = _to_tensor(X_val).to(self.device)
+            vy = torch.as_tensor(y_val,dtype=torch.long,device=self.device)
         for ep in range(self.epochs):
             self.model.train()
             perm = torch.randperm(n)
-            losses = []
+            total = 0.
             for i in range(0, n, self.batch_size):
                 idx = perm[i : i + self.batch_size]
                 xb = X[idx].to(self.device)
@@ -96,12 +101,22 @@ class CNNTrainer:
                 loss = self.criterion(out, yb)
                 loss.backward()
                 self.optimizer.step()
-                losses.append(float(loss.item()))
-            train_loss = float(np.mean(losses)) if losses else 0.0
-            val_acc = None
-            if X_val is not None and y_val is not None and len(X_val):
-                val_acc = self.evaluate(X_val, y_val)
-            self.history.append({"epoch": ep + 1, "loss": train_loss, "val_acc": val_acc})
+                total += loss.item()*len(idx)
+            train_loss = total/n
+            if not self.control:
+                self.history.append(dict(epoch=ep+1,loss=train_loss,val_acc=None))
+                continue
+            with torch.no_grad():
+                out = self.model.eval()(vx)
+                stop = self.control.step(train_loss,self.criterion(out,vy).item(),
+                                         (out.argmax(1)==vy).float().mean().item())
+            self.history.append(self.control.history[-1])
+            if report:
+                report(ep+1,self.epochs,'Обучение',loss=train_loss,**self.control.stats())
+            if stop:
+                break
+        if self.control:
+            self.control.restore()
         return self.history
 
     def predict(self, X):

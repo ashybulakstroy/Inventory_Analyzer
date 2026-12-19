@@ -231,6 +231,8 @@ def _automatic_digits(image, pages, boxes, engine):
     try:
         from .digit_check import read_digits, primary_cells, MODEL
         cells = read_digits(image, pages)
+        if cells and not MODEL.is_file():
+            return {}, dict(cells=[], accepted=0, error=True)
         primary = primary_cells(cells, boxes, image, engine) if cells else {}
         return primary, dict(cells=cells, model=MODEL.name, accepted=len(primary))
     except Exception:
@@ -351,7 +353,7 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None, processing_id=
                         _xs=[float(p[0]) for p in _box]; _ys=[float(p[1]) for p in _box]
                         _bb=[min(_xs),min(_ys),max(_xs),max(_ys)]
                         _cell={'text':txt,'bbox':_bb,'blocks':[{'text':txt,'bbox':_bb}]}
-                        _new=diameter(_cell,_diam_img) if idx not in primary else None
+                        _new=diameter(_cell,_diam_img,processing_id,path.name) if idx not in primary else None
                         if _new and _new!=txt:
                             txt=_new
                     except Exception:
@@ -563,7 +565,7 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None, processing_id=
                 from .name_cells import read_names
                 headers = {page_of[i]: boxes[i] for i,t in text_by_idx.items()
                            if t.strip().lower() == 'товар'}
-                names = read_names(_diam_img, headers)
+                names = read_names(_diam_img, headers, processing_id, path.name)
             except Exception:
                 import logging
                 logging.getLogger(__name__).exception('Name cell OCR failed')
@@ -572,7 +574,8 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None, processing_id=
             if digit_result is None:
                 try:
                     from .digit_check import read_digits, MODEL
-                    digit_result = dict(cells=read_digits(_diam_img, pages), model=MODEL.name, accepted=0)
+                    digit_result = (dict(cells=read_digits(_diam_img, pages), model=MODEL.name, accepted=0)
+                                    if MODEL.is_file() else dict(cells=[], accepted=0, error=True))
                 except Exception:
                     import logging
                     logging.getLogger(__name__).exception('Digit CNN unavailable')

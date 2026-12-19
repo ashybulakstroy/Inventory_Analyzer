@@ -7,7 +7,8 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-from .dataset import build_dataset, split_dataset
+from .dataset import build_dataset
+from .control import partition
 from .cnn import SimpleCNN, CNNTrainer
 
 
@@ -30,15 +31,30 @@ def train_cnn(
             remap = {old: new for new, old in enumerate(keep)}
             y = np.array([remap[int(v)] for v in y[mask]], dtype=np.int64)
             class_names = [class_names[i] for i in keep]
-    Xtr, ytr, Xva, yva = split_dataset(X, y)
+    train, valid, test = partition(zip(X,y))
+    def arrays(rows):
+        x,y = zip(*rows)
+        return np.stack(x),np.asarray(y)
+    Xtr,ytr = arrays(train)
+    Xva,yva = arrays(valid)
+    separate = len(set(v for _,v in test))==len(class_names)
+    tx,ty = arrays(test) if separate else (Xva,yva)
     model = SimpleCNN(in_channels=1, num_classes=len(class_names), filters=16)
     trainer = CNNTrainer(model, epochs=epochs, batch_size=batch_size, lr=lr)
     history = trainer.fit(Xtr, ytr, Xva, yva)
     val_acc = trainer.evaluate(Xva, yva) if len(Xva) else None
-    if model_path:
+    accuracy = trainer.evaluate(tx,ty)
+    previous = None
+    if model_path and Path(model_path).exists():
+        baseline = CNNTrainer.load(model_path,model=SimpleCNN(num_classes=len(class_names)))
+        previous = baseline.evaluate(tx,ty)
+    improved = previous is None or accuracy>previous
+    if model_path and improved:
         Path(model_path).parent.mkdir(parents=True, exist_ok=True)
         trainer.save(model_path)
     return {
+        **trainer.control.stats(),
+        "accuracy": accuracy, "previous": previous, "improved": improved, "separate": separate,
         "class_names": class_names,
         "history": history,
         "val_accuracy": val_acc,

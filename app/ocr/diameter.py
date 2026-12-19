@@ -1,99 +1,95 @@
-"""Confirm a printed diameter mark from two diagonal counters in the same glyph."""
-
-from __future__ import annotations
-
+"""Confirm diameter marks from pixels, never from a size alone."""
+import logging
 import re
 
 import cv2
 import numpy as np
 
-TOKEN = re.compile(r'(?<![\w.,])(?:[0OОоo](?=\s*\d)|[ОO0]З(?!\\w))')
+from app.training.diameter import probability, record
 
-_FITTING = ('заглушка','муфта','отвод','тройник','труба','кран','адаптер','врезка','переход','накидная','фитинг')
+TOKEN = re.compile(r'(?<!\d)[0OoОо268ФфВBØø⌀](?=\s*\d{2,3}(?!\d))')
+FITTING = re.compile(r'ppr|[рp]{2}[rр]|заглуш|муфт|отвод|тройник|труб|кран|адаптер|врезк|переход|накидн|фитинг|клипс|крестов|угол|\bмост', re.I)
+OMITTED = re.compile(r'(?<!\S)(?=\d{2}(?!\d))')
 
 
-def marks(gray):
+def extract(gray, text, pos):
+    """Locate the first glyph of the size, using gaps between printed words."""
     mask = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
-    contours, hierarchy = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
-    if hierarchy is None:
+    ys,xs = np.where(mask)
+    if not len(xs):
         return
-    for i, (_, _, child, parent) in enumerate(hierarchy[0]):
-        if parent >= 0 or child < 0:
-            continue
-        x, y, w, h = cv2.boundingRect(contours[i])
-        if h < 5 or not 0.55 <= w / h <= 1.45:
-            continue
-        holes = []
-        while child >= 0:
-            m = cv2.moments(contours[child])
-            if 0.04 * w * h < m['m00'] < 0.5 * w * h:
-                holes.append((m['m10'] / m['m00'], m['m01'] / m['m00']))
-            child = hierarchy[0, child, 0]
-        if len(holes) not in (1, 2):
-            continue
-        if len(holes) == 2:
-            (l, t), (r, b) = sorted(holes)
-            if not (0.10 < (r - l) / w < 0.60 and 0.10 < (b - t) / h < 0.60):
-                continue
-        u = np.linspace(0.27, 0.73, 11)
-        d1 = (mask[y + np.int32(h * (1 - u)), x + np.int32(w * u)] > 0).mean()
-        d2 = (mask[y + np.int32(h * u), x + np.int32(w * u)] > 0).mean()
-        if d1 >= 0.50 or d2 >= 0.50:
-            yield x + w / 2
+    h = int(ys.max()-ys.min()+1)
+    if h<5:
+        return
+    ink = np.unique(xs)
+    expected = ink[0] + (ink[-1]-ink[0]+1)*pos/len(text)
+    starts = ink[np.r_[True, np.diff(ink)>max(1,h*.22)]]
+    left = int(min(starts,key=lambda x:abs(x-expected)))
+    if abs(left-expected)>max(h*.7,gray.shape[1]*.09):
+        return
+    region = mask[:,left:left+round(h*.95)]
+    yy = np.where(region)[0]
+    top,bottom = int(yy.min()),int(yy.max())+1
+    height = bottom-top
+    if height < .6*h:
+        return
+    projection = mask[top:bottom,left:left+round(height*1.16)].sum(0)
+    lo = max(2,round(height*.56))
+    if len(projection)<=lo:
+        return
+    end = lo+int(np.argmin(projection[lo:]))
+    if projection[end] > 255*height*.2:
+        end = min(len(projection),round(height*.88))
+    while end>lo and projection[end-1]==0:
+        end-=1
+    return gray[top:bottom,left:left+end]
 
 
-def diameter(cell, image):
+def diameter(cell, image, case_id=None, source='', *, product_name=False):
     text = cell['text']
-    if len(cell.get('bbox') or []) != 4:
+    if not text or image is None:
         return text
-    low = (text or '').lower()
-    is_fit = any(k in low for k in _FITTING)
-    if not is_fit:
+    # A ruled name cell already identifies the field. Keep the keyword filter
+    # for free-standing OCR blocks, which can also be codes and quantities.
+    matches = list(TOKEN.finditer(text))
+    # Wrapped names can lose a mark completely. Inspect the start of the
+    # printed size without consuming its first digit in the OCR string.
+    if not matches and product_name and cell.get('wrapped'):
+        matches = list(OMITTED.finditer(text))
+    if not FITTING.search(text) and not (
+        product_name and re.search(r'[а-яёa-z]{3}', text, re.I) and matches
+    ):
         return text
-    # Heuristic: OCR often misreads a diameter sign as '2' (e.g. 'Отвод 220' -> 'Отвод Ø20').
-    mm = re.search(r'(?<![\d])2(\d{2})(?![\d])', text or '')
-    if mm:
-        pos = mm.start()
-        text = text[:pos] + 'Ø' + text[pos + 1:]
-    if not TOKEN.search(text) and 'Ø' not in text:
+    x,y,u,v = map(round,cell['bbox'])
+    crop = image[max(y,0):v,max(x,0):u]
+    if not crop.size:
         return text
-    left, top, _, _ = [int(round(v)) for v in cell['bbox']]
-    for block in cell.get('blocks', []):
-        line = block.get('text', '')
-        candidates = list(TOKEN.finditer(line))
-        box = block.get('bbox', [])
-        if len(candidates) != 1 or len(box) != 4 or not isinstance(box[0], (int, float)):
+    gray = cv2.cvtColor(crop,cv2.COLOR_BGR2GRAY) if crop.ndim==3 else crop
+    readings = []
+    for match in reversed(matches):
+        glyph = extract(gray,cell['text'],match.start())
+        if glyph is None:
             continue
-        x, y, u, v = map(int, box)
-        crop = image[max(0, y):v, max(0, x):u]
-        if not crop.size:
-            continue
-        gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY) if crop.ndim == 3 else crop
-        m = candidates[0]
-        expected = (m.start() + 0.5) / len(line)
-        scale = 4 if gray.shape[0] < 40 else 1
-        probe = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC) if scale != 1 else gray
-        positions = [p / scale for p in marks(probe)]
-        mark_found = bool(positions)
-        if mark_found:
-            positions.sort(key=lambda px: abs(px / gray.shape[1] - expected))
-            if abs(positions[0] / gray.shape[1] - expected) > 0.25:
-                mark_found = False
-        if not mark_found:
-            # Trust the TOKEN-matched 0/O in fitting context.
-            if TOKEN.search(text) and TOKEN.search(text).group() in ('0', 'O', 'О', 'о', 'o'):
-                m0 = TOKEN.search(text)
-                pos = m0.start()
-                if pos >= 0 and TOKEN.match(text, pos):
-                    text = text[:pos] + 'Ø' + text[pos + len(m0.group()):]
-            continue
-        if text.count(line.strip()) == 1:
-            pos = text.index(line.strip()) + m.start() - (len(line) - len(line.lstrip()))
-        elif len(list(TOKEN.finditer(text))) == 1 and TOKEN.search(text).group() == m.group():
-            pos = TOKEN.search(text).start()
-        else:
-            continue
-        if pos < 0 or not TOKEN.match(text, pos) or TOKEN.match(text, pos).group() != m.group():
-            continue
-        text = text[:pos] + ('Ø3' if len(m.group()) == 2 else 'Ø') + text[pos + len(m.group()):]
+        try:
+            score = probability(glyph)
+        except Exception:
+            logging.exception('Diameter CNN unavailable')
+            score = 0.
+        if score >= (.995 if not match.group() else .97):
+            text = text[:match.start()]+'Ø'+text[match.end():]
+            cell['diameter_confirmed'] = True
+            cell.setdefault('mark_positions',[]).append(match.start())
+        readings.append((score,glyph))
+    if case_id:
+        for score,glyph in readings:
+            try:
+                record(case_id,source,cell['text'],text,score,glyph,gray)
+            except Exception:
+                logging.exception('Cannot store diameter sample for %s',case_id)
+    if case_id and not readings and re.search(r'\d{2}',text):
+        # Keep the row for diagnosis even when segmentation missed the glyph.
+        try:
+            record(case_id,source,cell['text'],text,-1,gray,gray)
+        except Exception:
+            logging.exception('Cannot store diameter row for %s',case_id)
     return text

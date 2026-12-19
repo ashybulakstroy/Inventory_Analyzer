@@ -23,7 +23,8 @@ def _model(modified):
 
 def read_digits(image, pages):
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    model = _model(MODEL.stat().st_mtime_ns)
+    # The ruled grid is independent of the optional numeric classifier.
+    model = _model(MODEL.stat().st_mtime_ns) if MODEL.is_file() else None
     cells, inputs = [], []
     for pairs, edges in table_pages(gray):
         page = next((i for i,(left,right) in enumerate(pages)
@@ -33,8 +34,9 @@ def read_digits(image, pages):
         for a,b in pairs:
             for field,l,r in zip(FIELDS,edges,edges[1:]):
                 box = [int(l)+1,int(a)+1,int(r),int(b)]
-                cells.append(dict(page=page,field=field,box=box))
-                inputs.append(prepare(gray[a+1:b,l+1:r]))
+                cells.append(dict(page=page,field=field,box=box,value=''))
+                if model is not None:
+                    inputs.append(prepare(gray[a+1:b,l+1:r]))
     for i in range(0,len(inputs),96):
         batch = torch.from_numpy(np.stack(inputs[i:i+96]))[:,None]
         for cell,text in zip(cells[i:i+96],predict(model,batch)):

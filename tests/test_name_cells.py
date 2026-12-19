@@ -1,6 +1,15 @@
 import numpy as np
 
-from app.ocr.name_cells import name_cells, normalize_terms
+from app.ocr.name_cells import name_cells, normalize_terms, unwrap
+
+
+def test_wrapped_name_trims_blank_tail_without_copying_middle_row():
+    image = np.full((21,200,3),255,np.uint8)
+    image[2:9,2:182:3] = 0
+    image[12:20,2:16:3] = 0
+    joined = unwrap(image)
+    assert joined.shape[1]<210
+    assert np.count_nonzero(joined==0)==np.count_nonzero(image==0)
 
 
 def test_ruled_rows():
