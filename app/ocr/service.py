@@ -603,10 +603,9 @@ def recognize_image(name:str):
         raise HTTPException(503, detail)
 
 @router.post('/recognize-stream/{name}')
-def recognize_image_stream(name:str, fast:bool=True):
-
-    if name not in _allowed(): raise HTTPException(404,'Файл не найден')
-    path=INPUT/name
+def recognize_image_stream(name:str, fast:bool=True, folder:str='input'):
+    from app.web.parts import locate
+    path=locate(folder,name)
     import uuid
     processing_id = uuid.uuid4().hex
     def gen():

@@ -1,4 +1,7 @@
+from contextlib import closing
 from app.catalog import Catalog
+from app.documents.assembly import kind
+from . import parts
 from pathlib import Path
 import json,hashlib,sqlite3,base64,time
 from datetime import date
@@ -11,18 +14,18 @@ INPUT=ROOT/'data/input'
 ARCHIVE=ROOT/'data/archive'
 router=APIRouter(prefix='/web', tags=['web'])
 
+router.include_router(parts.router)
+
 @router.get('/images')
-def images(): return sorted(p.name for p in INPUT.iterdir() if p.suffix.lower() in {'.jpeg','.jpg','.png'})
+def images():
+    with parts.LOCK, closing(db()) as c, c:
+        return [item['source'] for item in parts.inventory(c).values() if item['folder']=='input']
 
 def source(name):
-    # support both input and archive folders
-    if (INPUT/name).is_file():
-        return INPUT/name
-    if (ARCHIVE/name).is_file():
-        return ARCHIVE/name
-    names=images()
-    if name not in names: raise HTTPException(404,'Файл не найден')
-    return INPUT/name
+    for folder in ('input','archive','partial'):
+        if isinstance(name,str) and Path(name).name==name and (parts.FOLDERS[folder]/name).is_file():
+            return parts.locate(folder,name)
+    raise HTTPException(404,'Файл не найден')
 
 def archive_file(name):
     import shutil
@@ -64,7 +67,18 @@ def upload_image(payload:dict):
     if len(raw) > 30*1024*1024: raise HTTPException(400,'Изображение слишком большое')
     INPUT.mkdir(parents=True, exist_ok=True)
     name=f'clipboard_{time.strftime("%Y%m%d_%H%M%S")}_{uuid4().hex[:6]}{ext}'
-    (INPUT/name).write_bytes(raw)
+    try:
+        digest,pixel=parts.image_identity(raw)
+    except (ValueError,parts.cv2.error) as exc:
+        raise HTTPException(400,'Не удалось декодировать изображение') from exc
+    with parts.LOCK, closing(db()) as c, c:
+        if pixel in parts.used(c) or c.execute('SELECT 1 FROM revisions WHERE digest=?',(digest,)).fetchone():
+            raise HTTPException(409,'Изображение уже входит в сохранённую ревизию')
+        existing=parts.inventory(c).get(pixel)
+        if existing and existing['folder'] in ('input','partial'):
+            return dict(ok=True,duplicate=True,source=existing['source'],folder=existing['folder'])
+        with (INPUT/name).open('xb') as target:
+            target.write(raw)
     return {'ok':True,'source':name}
 
 @router.post('/import')
@@ -72,15 +86,23 @@ def import_revision(payload:dict):
     import uuid
     processing_id = (payload.get('processing_id') if isinstance(payload, dict) else None) or uuid.uuid4().hex
     try:
-        p=source(payload['source']); rows=validate(payload['rows']); day=date.fromisoformat(payload['date']).isoformat()
+        if kind(payload)!='single':
+            return parts.save_part(payload,processing_id)
+        p=parts.locate('input',payload['source'])
+        rows=validate(payload['rows'])
+        day=date.fromisoformat(payload['date']).isoformat()
         if not rows or not all(str(payload[k]).strip() for k in ('number','warehouse','group')): raise ValueError('Заполните реквизиты и строки')
         for k in ('shortage','extra'):
             if number(payload[k])!=number(summary(rows)[k]): raise ValueError('Не совпадает итог '+k)
-        digest=hashlib.sha256(p.read_bytes()).hexdigest()
-        with db() as c:
+        digest,pixel=parts.identity(p)
+        with parts.LOCK, closing(db()) as c, c:
+            if pixel in parts.used(c):
+                raise HTTPException(409,'Изображение уже входит в сохранённую ревизию')
             cur=c.execute('INSERT INTO revisions(source,digest,number,date,warehouse,group_name,rows) VALUES(?,?,?,?,?,?,?)',
                 (p.name,digest,payload['number'],day,payload['warehouse'],payload['group'],json.dumps(rows,default=str,ensure_ascii=False)))
             rev_id=cur.lastrowid
+            c.execute("INSERT INTO revision_files VALUES(?,?,?,?,?,?,?)",
+                      (digest,pixel,p.name,rev_id,'single',1,len(rows)))
             catalog = Catalog(c)
             for r in rows: upsert_product(c, r, catalog)
         training_type=str(payload.get('document_type') or 'inventory').strip() or 'inventory'

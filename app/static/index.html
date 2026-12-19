@@ -45,7 +45,8 @@
 .legend{display:flex;flex-direction:column;gap:7px;font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
 
 .rev-table td.num,.rev-table th.num{text-align:right;white-space:nowrap}
-.manager-structure{max-width:460px;margin-bottom:16px}
+.manager-structure{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;margin-bottom:16px}
+@media(max-width:760px){.manager-structure{grid-template-columns:1fr}}
 .manager-structure .chart-card{display:block;color:inherit;text-decoration:none}
 .wh-name{font-weight:700}
 .rev-hist-row.neg-row{background:#f8b0b0}
@@ -310,9 +311,11 @@ if(typeof URLSearchParams==='undefined'){window.URLSearchParams=function(params)
 
 function parseNum(v){return parseFloat(String(v??'').replace(/[\s\u00A0]/g,'').replace(',','.'));}
 
-function formatPrice(v){if(v===null||v===undefined||String(v).trim()==='') return ''; const n=parseNum(v); if(!isFinite(n)) return String(v); const neg=n<0; const r=Math.round(Math.abs(n)*100)/100; const ip=Math.floor(r); let out=String(ip).replace(/\B(?=(\d{3})+(?!\d))/g,' '); if(Math.abs(r-ip)>1e-9) out+='.'+(r-ip).toFixed(2).slice(2); return (neg?'-':'')+out;}
+function formatPrice(v){if(v===null||v===undefined||String(v).trim()==='') return ''; const n=parseNum(v); if(!isFinite(n)) return String(v); const neg=n<0; const ip=Math.round(Math.abs(n)); return (neg?'-':'')+String(ip).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+function formatPriceExact(v){if(v===null||v===undefined||String(v).trim()==='') return ''; const n=parseNum(v); if(!isFinite(n)) return String(v); const neg=n<0; const r=Math.round(Math.abs(n)*100)/100; const ip=Math.floor(r); let out=String(ip).replace(/\B(?=(\d{3})+(?!\d))/g,' '); if(Math.abs(r-ip)>1e-9) out+='.'+(r-ip).toFixed(2).slice(2); return (neg?'-':'')+out;}
 
-function formatQty(v){if(v===null||v===undefined||String(v).trim()==='') return ''; const n=parseNum(v); if(!isFinite(n)) return String(v); return String(Math.round(n*1e6)/1e6);}
+function formatQty(v){if(v===null||v===undefined||String(v).trim()==='') return ''; const n=parseNum(v); if(!isFinite(n)) return String(v); return String(Math.round(n));}
+function formatQtyExact(v){if(v===null||v===undefined||String(v).trim()==='') return ''; const n=parseNum(v); if(!isFinite(n)) return String(v); return String(Math.round(n*1e6)/1e6);}
 
 const page=(location.pathname.replace(/\/+$/,'')||'/');
 
@@ -322,17 +325,25 @@ document.querySelectorAll('section[data-page]').forEach(s=>{const pages=[s.datas
 
 async function api(url,opts){const r=await fetch(url,opts); const t=await r.text(); let d; try{d=JSON.parse(t)}catch{d={detail:t||r.statusText}} if(!r.ok) throw Error(typeof d.detail==='string'?d.detail:JSON.stringify(d.detail)); return d;}
 
-function cards(id,s){const n=$(id); if(!n) return; /* IE/old Edge fallback: clear children */ if(n.replaceChildren){n.replaceChildren();} else {while(n.firstChild){n.removeChild(n.firstChild);} } const rows=[{k:'Недостача',v:(s.shortage??'0')+' ₸'},{k:'Излишки',v:(s.extra??'0')+' ₸'},{k:'Позиций',v:String(s.positions??0)},{k:'Расхождений',v:String(s.discrepancies??0)}]; for(const {k,v} of rows){const x=el('div',k); const b=el('strong',String(v)); x.append(b); n.append(x);}}
+function cards(id,s){const n=$(id); if(!n) return; /* IE/old Edge fallback: clear children */ if(n.replaceChildren){n.replaceChildren();} else {while(n.firstChild){n.removeChild(n.firstChild);} } const rows=[{k:'Недостача',v:formatPrice(s.shortage||0)+' ₸'},{k:'Излишки',v:formatPrice(s.extra||0)+' ₸'},{k:'Позиций',v:String(s.positions??0)},{k:'Расхождений',v:String(s.discrepancies??0)}]; for(const {k,v} of rows){const x=el('div',k); const b=el('strong',String(v)); x.append(b); n.append(x);}}
 
-function addRow(r={}){const tr=document.createElement('tr'); const keys=['row_no','name','sku','barcode','actual','book','diff','price']; const widths={row_no:'52px',name:'260px',sku:'90px',barcode:'130px',actual:'80px',book:'80px',diff:'80px',price:'110px'}; for(const k of keys){const td=document.createElement('td'); const inp=document.createElement('input'); inp.value=k==='price'?formatPrice(r[k]):(k==='book'?formatQty(r[k]):(r[k]??'')); inp.dataset.k=k; inp.style.width=widths[k]; if(k!=='name'&&k!=='row_no') inp.inputMode='decimal'; if(k==='price'){ inp.style.textAlign='right'; inp.addEventListener('blur',()=>{inp.value=formatPrice(inp.value); calcTotals();}); } if(k==='book') inp.addEventListener('blur',()=>{inp.value=formatQty(inp.value); calcTotals();}); td.append(inp); tr.append(td);} const td=document.createElement('td'); const b=document.createElement('button'); b.type='button'; b.textContent='×'; b.onclick=()=>{tr.remove(); calcTotals();}; td.append(b); tr.append(td); tr.retryCheck=r.retry_check; markCatalog(tr,r.catalog_check); markName(tr,r.name_check); markCodes(tr,r); markDigits(tr,r); $('editRows').append(tr);}
+function addRow(r={}){const tr=document.createElement('tr'); const keys=['row_no','name','sku','barcode','actual','book','diff','price']; const widths={row_no:'52px',name:'260px',sku:'90px',barcode:'130px',actual:'80px',book:'80px',diff:'80px',price:'110px'}; for(const k of keys){const td=document.createElement('td'); const inp=document.createElement('input'); inp.value=k==='price'?formatPriceExact(r[k]):(k==='book'?formatQtyExact(r[k]):(r[k]??'')); inp.dataset.k=k; inp.style.width=widths[k]; if(k!=='name'&&k!=='row_no') inp.inputMode='decimal'; if(k==='price'){ inp.style.textAlign='right'; inp.addEventListener('blur',()=>{inp.value=formatPriceExact(inp.value); calcTotals();}); } if(k==='book') inp.addEventListener('blur',()=>{inp.value=formatQtyExact(inp.value); calcTotals();}); td.append(inp); tr.append(td);} const td=document.createElement('td'); const b=document.createElement('button'); b.type='button'; b.textContent='×'; b.onclick=()=>{tr.remove(); calcTotals();}; td.append(b); tr.append(td); tr.ocrRowNo=r.ocr_row_no; tr.retryCheck=r.retry_check; markCatalog(tr,r.catalog_check); markName(tr,r.name_check); markCodes(tr,r); markDigits(tr,r); $('editRows').append(tr);}
 
 function clearRows(){const n=$('editRows'); if(n) { if(n.replaceChildren){n.replaceChildren();} else {while(n.firstChild){n.removeChild(n.firstChild);} } } calcTotals();}
 
-function readRows(){return [...document.querySelectorAll('#editRows tr')].map(tr=>{const o={}; if(tr.digitCheck) o.digit_check=tr.digitCheck; if(tr.retryCheck) o.retry_check=tr.retryCheck; if(tr.nameCheck) o.name_check=tr.nameCheck; if(tr.catalogCheck) o.catalog_check=tr.catalogCheck; tr.querySelectorAll('input').forEach(i=>o[i.dataset.k]=i.value.trim()); return o;}).filter(o=>['name','sku','barcode','actual','book','diff','price'].some(k=>(o[k]||'')!==''));}
+function readRows(){return [...document.querySelectorAll('#editRows tr')].map(tr=>{const o={}; if(tr.digitCheck) o.digit_check=tr.digitCheck; if(tr.ocrRowNo) o.ocr_row_no=tr.ocrRowNo; if(tr.retryCheck) o.retry_check=tr.retryCheck; if(tr.nameCheck) o.name_check=tr.nameCheck; if(tr.catalogCheck) o.catalog_check=tr.catalogCheck; tr.querySelectorAll('input').forEach(i=>o[i.dataset.k]=i.value.trim()); return o;}).filter(o=>['name','sku','barcode','actual','book','diff','price'].some(k=>(o[k]||'')!==''));}
 
-let ocrRunning=false; let currentProcessingId='';
+let ocrRunning=false, savingPart=false, partStructure=null, currentProcessingId='';
+const isFragment=()=>partStructure && !(partStructure.header && partStructure.totals);
+function resetImport(){
+  partStructure=null;
+  currentProcessingId='';
+  for(const key of ['num','day','warehouse','group','shortage','extra']) $(key).value='';
+  clearRows();
+  calcTotals();
+}
 
-function calcTotals(){const rows=readRows(); let shortage=0, extra=0, n=0, bad=0; for(const r of rows){ n++; const a=parseNum(r.actual), b=parseNum(r.book), d=parseNum(r.diff), p=parseNum(r.price); if([a,b,d,p].some(x=>!isFinite(x))){ bad++; continue; } if(Math.abs((a-b)-d)>0.001) bad++; const amt=d*p; if(amt<0) shortage+=-amt; if(amt>0) extra+=amt; } const diff=extra-shortage; const el=$('calcTotals'); if(el){ while(el.firstChild) el.removeChild(el.firstChild); if(rows.length){ el.append('Итого по таблице: недостача '+shortage.toFixed(2)+' ₸, излишки '+extra.toFixed(2)+' ₸, позиций '+n+(bad?(' | ошибок арифметики/чисел: '+bad):'')+' '); const badge=document.createElement('span'); badge.className='diff-badge '+(diff>0.0005?'diff-pos':diff<-0.0005?'diff-neg':''); badge.textContent='Разница (излишки − недостача): '+(diff>0?'+':'')+formatPrice(diff)+' ₸'; el.append(badge); } } const res={shortage,extra,diff,n,bad}; try{ if(typeof updateSaveState==='function') updateSaveState(res); }catch(e){} return res;}
+function calcTotals(){const rows=readRows(); let shortage=0, extra=0, n=0, bad=0; for(const r of rows){ n++; const a=parseNum(r.actual), b=parseNum(r.book), d=parseNum(r.diff), p=parseNum(r.price); if([a,b,d,p].some(x=>!isFinite(x))){ bad++; continue; } if(Math.abs((a-b)-d)>0.001) bad++; const amt=d*p; if(amt<0) shortage+=-amt; if(amt>0) extra+=amt; } const diff=extra-shortage; const el=$('calcTotals'); if(el){ while(el.firstChild) el.removeChild(el.firstChild); if(rows.length){ el.append('Итого по таблице: недостача '+formatPrice(shortage)+' ₸, излишки '+formatPrice(extra)+' ₸, позиций '+n+(bad?(' | ошибок арифметики/чисел: '+bad):'')+' '); const badge=document.createElement('span'); badge.className='diff-badge '+(diff>0.0005?'diff-pos':diff<-0.0005?'diff-neg':''); badge.textContent='Разница (излишки − недостача): '+(diff>0?'+':'')+formatPrice(diff)+' ₸'; el.append(badge); } } const res={shortage,extra,diff,n,bad}; try{ if(typeof updateSaveState==='function') updateSaveState(res); }catch(e){} return res;}
 
 function qualityState(totals){
 
@@ -360,6 +371,15 @@ function updateSaveState(totals){
 
   const saveBtn=$('save'); if(!saveBtn) return;
 
+  saveBtn.textContent=isFragment()?'Сохранить часть и найти остальные':'Подтвердить и сохранить';
+  if(savingPart){ saveBtn.disabled=true; return; }
+  if(!ocrRunning && isFragment()){
+    saveBtn.disabled=!readRows().length;
+    const hint=partStructure.header?'Начало без итогов':partStructure.totals?'Конец без шапки':'Промежуточная часть';
+    $('saveHint').textContent=hint+'. Ревизия появится только после проверки всех частей.';
+    saveBtn.title=hint;
+    return;
+  }
   if(ocrRunning){ saveBtn.disabled=true; const h=$('saveHint'); if(h) h.textContent='идёт распознавание — проверьте результат после завершения'; return; }
 
   const t=totals||calcTotals(); const st=qualityState(t);
@@ -433,7 +453,7 @@ function parseOcrToRows(blocks){
 
   const gItem=left.find(i=>i.text.trim()!==meta.warehouse);
 
-  if(gItem) meta.group=gItem.text.trim();
+  if(gItem && whLine) meta.group=gItem.text.trim();
 
   const norm=s=>String(s||'').replace(/[\s\u00A0]/g,'').replace(',','.');
 
@@ -993,13 +1013,51 @@ function parseDocument(blocks, allowIncomplete=false){
 
 }
 
-async function refresh(){const revEl=$('rev'); const rowsEl=$('rows'); if(!rowsEl) return; let qv=new URLSearchParams(location.search).get('q'); if(!qv) qv=$('q').value; if(!qv){ try{ qv=sessionStorage.getItem('filterQ'); }catch(e){} } if(qv){ const qEl=$('q'); if(qEl) qEl.value=qv; } let p=new URLSearchParams({q:qv||'',warehouse:$('wh').value}); if(revEl && revEl.value) p.set('revision_id',revEl.value); const d=await api('/api/analytics/summary?'+p); cards('stats',d.summary); const k=$('kind').value, rs=k==='repeat'?d.repeat:k==='suspect'?d.suspect:d.rows.filter(r=>k==='all'||(k==='short'?+r.diff<0:+r.diff>0)); rowsEl.replaceChildren(); for(const r of rs){const tr=el('tr',''); for(const key of ['date','warehouse','name','sku','actual','book','diff','amount']){const td=el('td',r[key]??''); if(['diff','amount'].includes(key)) td.className=+r[key]<0?'neg':'pos'; tr.append(td);} rowsEl.append(tr);} $('pairs').replaceChildren(...(d.pairs||[]).map(p=>el('p',p.short+' ↔ '+p.extra+' · '+p.quantity+' · требует проверки'))); }
+async function refresh(){const revEl=$('rev'); const rowsEl=$('rows'); if(!rowsEl) return; let qv=new URLSearchParams(location.search).get('q'); if(!qv) qv=$('q').value; if(!qv){ try{ qv=sessionStorage.getItem('filterQ'); }catch(e){} } if(qv){ const qEl=$('q'); if(qEl) qEl.value=qv; } let p=new URLSearchParams({q:qv||'',warehouse:$('wh').value}); if(revEl && revEl.value) p.set('revision_id',revEl.value); const d=await api('/api/analytics/summary?'+p); cards('stats',d.summary); const k=$('kind').value, rs=k==='repeat'?d.repeat:k==='suspect'?d.suspect:d.rows.filter(r=>k==='all'||(k==='short'?+r.diff<0:+r.diff>0)); rowsEl.replaceChildren(); for(const r of rs){const tr=el('tr',''); for(const key of ['date','warehouse','name','sku','actual','book','diff','amount']){const disp=key==='amount'?formatPrice(r[key]):(['actual','book','diff'].includes(key)?formatQty(r[key]):(r[key]??'')); const td=el('td',disp); if(['diff','amount'].includes(key)) td.className=+r[key]<0?'neg':'pos'; tr.append(td);} rowsEl.append(tr);} $('pairs').replaceChildren(...(d.pairs||[]).map(p=>el('p',p.short+' ↔ '+p.extra+' · '+p.quantity+' · требует проверки'))); }
 
 function fmtMoney(v){const n=parseNum(v); return isFinite(n)?formatPrice(n)+' ₸':(v??'');}
 
 function svgNode(tag,attrs){const n=document.createElementNS('http://www.w3.org/2000/svg',tag); for(const [k,v] of Object.entries(attrs||{})) n.setAttribute(k,v); return n;}
 
 function renderDonut(data,opts){
+
+  const total=data.reduce((s,d)=>s+Math.max(0,parseNum(d.value)||0),0);
+
+  if(total<=0) return el('p','Нет данных для диаграммы');
+
+  const wrap=document.createElement('div'); wrap.style.cssText='display:flex;gap:16px;align-items:center;flex-wrap:wrap';
+
+  const svg=svgNode('svg',{viewBox:'0 0 42 42',width:'170',height:'170'}); svg.style.flex='0 0 auto';
+
+  const bg=svgNode('circle',{cx:21,cy:21,r:15.9155,fill:'none',stroke:'#e2e8f0','stroke-width':6}); svg.append(bg);
+
+  let acc=0;
+
+  for(const d of data){
+
+    const v=Math.max(0,parseNum(d.value)||0); if(v<=0) continue;
+
+    const pct=total?v/total*100:0;
+
+    const c=svgNode('circle',{cx:21,cy:21,r:15.9155,fill:'none',stroke:d.color,'stroke-width':6,'stroke-dasharray':pct.toFixed(3)+' '+(100-pct).toFixed(3),'stroke-dashoffset':(-acc).toFixed(3),transform:'rotate(-90 21 21)'});
+
+    svg.append(c); acc+=pct;
+
+  }
+
+  wrap.append(svg);
+
+  const legend=document.createElement('div'); legend.className='legend';
+
+  const intOnly=opts&&opts.intOnly;
+
+  for(const d of data){const v=Math.max(0,parseNum(d.value)||0); const row=document.createElement('div'); const dot=document.createElement('span'); dot.className='dot'; dot.style.background=d.color; row.append(dot,d.label+': '+(intOnly?fmtMoney(Math.trunc(v)):fmtMoney(v))+' ('+(total?Math.round(v/total*100):'0')+'%)'); legend.append(row);}
+
+  wrap.append(legend); return wrap;
+
+}
+
+function renderDonutBars(data,opts){
 
   const total=data.reduce((s,d)=>s+Math.max(0,parseNum(d.value)||0),0);
 
@@ -1025,13 +1083,77 @@ function renderDonut(data,opts){
 
     track.append(fill);
 
-    const val=el('div',(intOnly?fmtMoney(Math.trunc(v)):fmtMoney(v))+' ('+(total?(v/total*100).toFixed(1):'0')+'%)');
+    const val=el('div',(intOnly?fmtMoney(Math.trunc(v)):fmtMoney(v)));
 
     val.style.cssText='color:#475569;text-align:right;white-space:nowrap;font-size:12px';
 
     row.append(label,track,val);
 
     wrap.append(row);
+
+  }
+
+  return wrap;
+
+}
+
+function renderWarehouseBars(revs){
+
+  const map=new Map();
+
+  for(const r of revs||[]){
+
+    const w=String(r.warehouse||'—').trim()||'—';
+
+    const o=map.get(w)||{warehouse:w,shortage:0,extra:0};
+
+    o.shortage+=Math.max(0,parseNum(r.shortage)||0);
+
+    o.extra+=Math.max(0,parseNum(r.extra)||0);
+
+    map.set(w,o);
+
+  }
+
+  const items=[...map.values()].sort((a,b)=>(b.shortage+b.extra)-(a.shortage+a.extra));
+
+  if(!items.length) return el('p','Нет данных');
+
+  const max=Math.max(...items.map(i=>Math.max(i.shortage,i.extra)),0);
+
+  if(max<=0) return el('p','Расхождений нет');
+
+  const wrap=document.createElement('div'); wrap.style.cssText='display:flex;flex-direction:column;gap:16px;padding:6px 0';
+
+  for(let gi=0;gi<items.length;gi++){
+
+    const it=items[gi];
+
+    const group=document.createElement('div'); group.style.cssText='padding-bottom:10px'+(gi<items.length-1?';border-bottom:1px solid #e2e8f0':'');
+
+    const title=el('div',it.warehouse); title.style.cssText='color:#334155;font-weight:600;font-size:18px;margin-bottom:6px';
+
+    group.append(title);
+
+    for(const [label,v,color] of [['Потери',it.shortage,'#d64545'],['Излишки',it.extra,'#1f9d6e']]){
+
+      const row=document.createElement('div'); row.style.cssText='display:grid;grid-template-columns:64px 1fr 110px;gap:8px;align-items:center;font-size:12px';
+
+      const l=el('div',label); l.style.color='#475569';
+
+      const track=document.createElement('div'); track.className='bar-track'; track.style.height='14px';
+
+      const fill=document.createElement('div'); fill.className='bar-fill'; fill.style.width=(max>0?v/max*100:0)+'%'; fill.style.background=color;
+
+      track.append(fill);
+
+      const val=el('div',fmtMoney(v)); val.style.cssText='color:#475569;text-align:right;white-space:nowrap;font-size:12px';
+
+      row.append(l,track,val); group.append(row);
+
+    }
+
+    wrap.append(group);
 
   }
 
@@ -1145,7 +1267,7 @@ function renderDashboard(revs,t){
 
   const c2=document.createElement('div'); c2.className='chart-card'; c2.append(el('h3','Потери и излишки по ведомостям')); c2.append(renderDiscrepancyBars(revs));
 
-  const c3=document.createElement('a'); c3.className='chart-card'; c3.href='/analytics#overstocksAnalytics'; c3.style.textDecoration='none'; c3.style.color='inherit'; c3.style.display='block'; c3.append(el('h3','Итоги ревизии'));
+  const c3=document.createElement('a'); c3.className='chart-card'; c3.href='/analytics#overstocksAnalytics'; c3.style.textDecoration='none'; c3.style.color='inherit'; c3.style.display='block'; c3.append(el('h3','Итоги ревизии Круг'));
 
   const short=parseNum(t.shortage)||0, extra=parseNum(t.extra)||0;
 
@@ -1155,9 +1277,97 @@ function renderDashboard(revs,t){
 
 }
 
-function renderManagerStructure(t){
+function renderRevLine(revs){
+
+  const pts=[...revs].map(r=>({...r,v:parseNum(r.result)||0})).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||((a.id||0)-(b.id||0)));
+
+  if(!pts.length) return el('p','Нет ведомостей');
+
+  const vals=pts.map(p=>p.v);
+
+  if(vals.every(v=>v===0)) return el('p','Нет данных');
+
+  const max=Math.max(...vals,0), min=Math.min(...vals,0);
+
+  const W=620,H=230,ml=64,mr=14,mt=22,mb=40,plotW=W-ml-mr,plotH=H-mt-mb;
+
+  const x=i=>ml+(pts.length===1?plotW/2:plotW*i/(pts.length-1));
+
+  const y=v=>mt+plotH-(max===min?0:(v-min)/(max-min)*plotH);
+
+  const svg=svgNode('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':'Итоги ревизий'}); svg.style.cssText='width:100%;height:auto;display:block';
+
+  const ticks=4;
+
+  for(let k=0;k<=ticks;k++){
+
+    const v=min+(max-min)*k/ticks, yy=y(v);
+
+    svg.append(svgNode('line',{x1:ml,x2:W-mr,y1:yy,y2:yy,stroke:'#e2e8f0','stroke-width':1}));
+
+    const t=svgNode('text',{x:ml-6,y:yy+3,'text-anchor':'end','font-size':10,fill:'#64748b'}); t.textContent=formatPrice(Math.round(v)); svg.append(t);
+
+  }
+
+  const yl=svgNode('text',{x:ml-6,y:mt-8,'text-anchor':'end','font-size':10,fill:'#475569'}); yl.textContent='Итог ₸'; svg.append(yl);
+
+  const co=[...pts].map((p,i)=>[x(i),y(p.v)]);
+
+  const linePts=co.map(c=>c[0].toFixed(1)+','+c[1].toFixed(1)).join(' ');
+
+  if(pts.length>1){
+
+    const area=`${ml},${y(0)} ${linePts} ${x(pts.length-1)},${y(0)}`;
+
+    const defs=svgNode('defs',{}); const cp=svgNode('clipPath',{id:'revLineNegClip'}); cp.append(svgNode('rect',{x:ml,y:y(0),width:plotW,height:mt+plotH-y(0)})); defs.append(cp); svg.append(defs);
+
+    svg.append(svgNode('polygon',{points:area,fill:'#1f9d6e',opacity:'0.10'}));
+
+    svg.append(svgNode('polygon',{points:area,fill:'#d64545',opacity:'0.30','clip-path':'url(#revLineNegClip)'}));
+
+    svg.append(svgNode('line',{x1:ml,x2:W-mr,y1:y(0),y2:y(0),stroke:'#94a3b8','stroke-width':1,'stroke-dasharray':'4 3'}));
+
+    svg.append(svgNode('polyline',{points:linePts,fill:'none',stroke:'#1f9d6e','stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round'}));
+
+    svg.append(svgNode('polyline',{points:linePts,fill:'none',stroke:'#d64545','stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round','clip-path':'url(#revLineNegClip)'}));
+
+  }
+
+  const step=Math.max(1,Math.ceil(pts.length/7));
+
+  pts.forEach((p,i)=>{
+
+    const c=svgNode('circle',{cx:x(i),cy:y(p.v),r:4,fill:p.v<0?'#d64545':'#1f9d6e',stroke:'#fff','stroke-width':1.5});
+
+    const tip=svgNode('title',{}); tip.textContent=(p.date||'')+' №'+(p.number||'')+' — '+fmtMoney(p.v); c.append(tip); svg.append(c);
+
+    if(i%step===0 || i===pts.length-1){
+
+      const d=svgNode('text',{x:x(i),y:mt+plotH+15,'text-anchor':'middle','font-size':9,fill:'#64748b'}); d.textContent=(p.date||'').slice(5);
+
+      const n=svgNode('text',{x:x(i),y:mt+plotH+27,'text-anchor':'middle','font-size':9,fill:'#94a3b8'}); n.textContent='№'+(p.number||'');
+
+      svg.append(d,n);
+
+    }
+
+  });
+
+  const wrap=document.createElement('div'); wrap.style.cssText='width:100%;overflow-x:auto'; wrap.append(svg);
+
+  return wrap;
+
+}
+
+function renderManagerStructure(revs,t){
 
   const box=$('managerStructure'); if(!box) return; box.replaceChildren();
+
+  const chart=document.createElement('a'); chart.className='chart-card'; chart.href='/monitoring'; chart.title='Итоги ревизий график';
+
+  chart.append(el('h3','Итоги ревизий график'));
+
+  chart.append(renderRevLine(revs||[]));
 
   const short=parseNum(t.shortage)||0, extra=parseNum(t.extra)||0;
 
@@ -1165,9 +1375,13 @@ function renderManagerStructure(t){
 
   card.append(el('h3','Итоги ревизии'));
 
-  card.append(renderDonut([{label:'Потери',value:short,color:'#d64545'},{label:'Излишки',value:extra,color:'#1f9d6e'}],{intOnly:true}));
+  card.append(renderDonutBars([{label:'Потери',value:short,color:'#d64545'},{label:'Излишки',value:extra,color:'#1f9d6e'}],{intOnly:true}));
 
-  box.append(card);
+  const whCard=document.createElement('div'); whCard.className='chart-card'; whCard.append(el('h3','Итоги по складам')); whCard.append(renderWarehouseBars(revs||[]));
+
+  const left=document.createElement('div'); left.style.cssText='display:flex;flex-direction:column;gap:16px;min-width:0'; left.append(card,whCard);
+
+  box.append(left,chart);
 
 }
 
@@ -1490,7 +1704,7 @@ async function loadDashboard(){
 
     const d=await api('/api/analytics/revisions'); const revs=d.revisions||[];
 
-    renderDashboard(revs,d.totals||{}); renderManagerStructure(d.totals||{}); renderRevisionHistory(revs); renderRevTable(revs); renderRecentRevs(revs);
+    renderDashboard(revs,d.totals||{}); renderManagerStructure(revs,d.totals||{}); renderRevisionHistory(revs); renderRevTable(revs); renderRecentRevs(revs);
 
     // Load interesting events
 
@@ -1683,7 +1897,13 @@ function applyAnalyticsFilter(){
 window.addEventListener('hashchange',applyAnalyticsFilter);
 
 async function init(){const rev=await api('/api/web/revisions'); const revEl=$('rev'); if(revEl) revEl.replaceChildren(new Option('Все ревизии',''),...rev.map(r=>new Option(r.date+' №'+r.number+' '+r.warehouse+' '+r.group_name,r.id))); const want=new URLSearchParams(location.search).get('revision'); if(revEl && rev.length){ if(want && rev.some(r=>String(r.id)===want)) revEl.value=want; else if(page==='/rev') revEl.value=String(rev[0].id); }
-const qParam=new URLSearchParams(location.search).get('q'); let qVal=qParam; if(!qVal){ try{ qVal=sessionStorage.getItem('filterQ'); }catch(e){} } if(qVal){ const qEl=$('q'); if(qEl) qEl.value=qVal; try{ sessionStorage.removeItem('filterQ'); }catch(e){} } if(rev.length){ const firstId=rev.some(r=>String(r.id)===want)?parseInt(want,10):(page==='/rev'&&revEl?parseInt(revEl.value,10):rev[0].id); const d=await api('/api/analytics/summary?revision_id='+firstId); cards('latest',d.summary); } else { const n=$('latest'); if(n) n.textContent='Нет подтверждённых ревизий'; } const imgs=await api('/api/web/images'); const src=$('source'); if(src){ src.replaceChildren(...imgs.map(n=>new Option(n,n))); src.onchange=()=>{ if(src.value) $('preview').src='/api/web/image/'+encodeURIComponent(src.value); }; if(imgs.length){ $('preview').src='/api/web/image/'+encodeURIComponent(imgs[0]); } } if($('rows') && (page==='/monitoring'||page==='/analytics')) await refresh(); if((page==='/'||page==='/monitoring'||page==='/analytics') && ($('dashSummary')||$('revTable'))) { try{ await loadDashboard(); }catch(e){ console.error('loadDashboard error:',e); const b=$('revTable'); if(b) b.textContent='Ошибка: '+e.message; } }
+const qParam=new URLSearchParams(location.search).get('q'); let qVal=qParam; if(!qVal){ try{ qVal=sessionStorage.getItem('filterQ'); }catch(e){} } if(qVal){ const qEl=$('q'); if(qEl) qEl.value=qVal; try{ sessionStorage.removeItem('filterQ'); }catch(e){} } if(rev.length){ const firstId=rev.some(r=>String(r.id)===want)?parseInt(want,10):(page==='/rev'&&revEl?parseInt(revEl.value,10):rev[0].id); const d=await api('/api/analytics/summary?revision_id='+firstId); cards('latest',d.summary); } else { const n=$('latest'); if(n) n.textContent='Нет подтверждённых ревизий'; } const imgs=await api('/api/web/images'); const src=$('source'); if(src){ src.replaceChildren(...imgs.map(n=>new Option(n,n))); if(page==='/import'){
+  for(const item of await api('/api/web/parts/waiting')){
+    const opt=new Option('Ожидает · '+item.label,item.source);
+    opt.dataset.folder='partial';src.add(opt);
+  }
+}
+src.onchange=()=>{ if(page==='/import'){resetImport();$('status').textContent='';} if(src.value) $('preview').src='/api/web/image/'+encodeURIComponent(src.value); }; if(src.value){ $('preview').src='/api/web/image/'+encodeURIComponent(src.value); } } if($('rows') && (page==='/monitoring'||page==='/analytics')) await refresh(); if((page==='/'||page==='/monitoring'||page==='/analytics') && ($('dashSummary')||$('revTable'))) { try{ await loadDashboard(); }catch(e){ console.error('loadDashboard error:',e); const b=$('revTable'); if(b) b.textContent='Ошибка: '+e.message; } }
 if(page==='/analytics') { applyAnalyticsFilter(); } initCollapsible(); initBlockDefaults(); }
 
 async function verifyProducts(auto=false){
@@ -2018,7 +2238,13 @@ function combineNames(rows,cells){
         (row._ruled??={})[k]=true;
       }
     }
-    if(!cell || !row.name || !cell.text) continue;
+    if(!cell || !cell.text) continue;
+    if(!row.name && cell.score>=0.8 && /[а-яa-z]/i.test(cell.text)){
+      row.name=cell.text.trim().replace(/[. ]+$/,'');
+      row.name_check={original:'',candidate:row.name,raw:cell.raw,score:cell.score,review:true};
+      continue;
+    }
+    if(!row.name)continue;
     const original=row.name, next=cell.text.trim();
     const audit=row.name_check={original, bounds:cell.bounds, candidate:next, raw:cell.raw, score:cell.score};
     if(original===next) continue;
@@ -2252,7 +2478,7 @@ function markDigits(tr,row){
         accept.type='button';
         accept.textContent='Принять '+a.value;
         accept.onclick=()=>{
-          input.value=formatPrice(a.value.replace(',','.'));
+          input.value=formatPriceExact(a.value.replace(',','.'));
           a.accepted=true;
           input.dispatchEvent(new Event('input',{bubbles:true}));
           calcTotals();
@@ -2306,9 +2532,55 @@ function markCatalog(tr,check){
   }
 }
 
-async function ocrStream(src, onEvent){
+function prepareFragment(parsed,cells){
+  const {rows,layout,meta}=parsed;
+  const header=layout.pages.some(p=>p.hasTitle)||!!(meta.number&&meta.date);
+  const totals=layout.pages.some(p=>p.hasTotals)||!!(meta.shortage&&meta.extra);
+  if(!header && !meta.number)delete meta.group;
+  const original=rows.map(r=>Number(r.row_no));
+  // Only repair isolated OCR duplicates bracketed by consecutive neighbours.
+  for(let i=1;i+1<rows.length;i++){
+    const value=original[i], expected=original[i-1]+1;
+    if(original[i-1]>0 && original[i+1]===expected+1 && value!==expected &&
+       original.filter(v=>v===value).length===2 && !original.includes(expected) &&
+       String(value).length===String(expected).length &&
+       [...String(value)].filter((ch,k)=>ch!==String(expected)[k]).length===1){
+      rows[i].ocr_row_no=value;
+      rows[i].row_no=expected;
+    }
+  }
+  combineNames(rows,cells);
+  return {header,totals};
+}
 
-  const r=await fetch('/api/ocr/recognize-stream/'+encodeURIComponent(src),{method:'POST'});
+async function scanOtherParts(source,folder){
+  const candidates=await api('/api/web/parts/candidates?'+new URLSearchParams({source,folder}));
+  for(const [i,item] of candidates.entries()){
+    $('status').textContent='Поиск частей · '+(i+1)+' из '+candidates.length+' · '+item.source;
+    const blocks=[];
+    let cells=[],digits;
+    try{
+      await ocrStream(item.source,ev=>{
+        if(ev.type==='error')throw Error(ev.detail);
+        if(ev.block)blocks[ev.index]={...blocks[ev.index],...ev.block};
+        if(ev.type==='name_cells')cells=ev.cells;
+        if(ev.type==='digit_cells')digits=ev;
+      },item.folder);
+      const parsed=parseDocument(blocks,true);
+      const structure=prepareFragment(parsed,cells);
+      if(item.folder==='input' && !(structure.header && structure.totals)){
+        await checkCatalog(parsed.rows,item.source);
+        await checkDigits(item.source,parsed.rows,digits);
+      }
+      await api('/api/web/parts/index',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({...item,...parsed.meta,structure,rows:parsed.rows})});
+    }catch(e){console.warn('Не удалось проверить часть',item.source,e)}
+  }
+}
+
+async function ocrStream(src, onEvent, folder='input'){
+
+  const r=await fetch('/api/ocr/recognize-stream/'+encodeURIComponent(src)+'?folder='+folder,{method:'POST'});
 
   if(!r.ok){ const t=await r.text(); let msg=t||'Ошибка OCR'; try{const j=JSON.parse(t); if(j.detail) msg=j.detail;}catch(e){} throw Error(msg); }
 
@@ -2379,13 +2651,13 @@ if(page==='/import'){
     for(const it of items){ if(it.type && it.type.startsWith('image/')){ file=it.getAsFile(); if(file) break; } }
     if(!file) return;
     e.preventDefault();
-    if(ocrRunning) return;
+    if(ocrRunning||savingPart) return;
     const st=$('status'); if(st) st.textContent='Загрузка изображения из буфера…';
     try{
       const dataUrl=await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=()=>rej(new Error('Не удалось прочитать изображение')); fr.readAsDataURL(file); });
       const r=await api('/api/web/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:dataUrl})});
       const src=r.source;
-      const sel=$('source'); if(sel){ if(![...sel.options].some(o=>o.value===src)) sel.add(new Option(src,src)); sel.value=src; }
+      const sel=$('source'); if(sel){ if(![...sel.options].some(o=>o.value===src)) sel.add(new Option(src,src)); sel.value=src; sel.selectedOptions[0].dataset.folder=r.folder||'input'; }
       if($('preview')) $('preview').src='/api/web/image/'+encodeURIComponent(src);
       const b=$('ocr'); if(b) b.click();
     }catch(err){ if(st) st.textContent='Ошибка вставки изображения: '+err.message; }
@@ -2402,8 +2674,7 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
     currentProcessingId='';
   const _cl=$('caseLine'); if(_cl) _cl.textContent='';
-  ocrRunning=true; updateSaveState();
-  clearRows();
+  ocrRunning=true; $('source').disabled=true; resetImport(); updateSaveState();
 
   try{
 
@@ -2411,7 +2682,14 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
 
 
-         const blocks=[]; let nameCells=[],digits=null; let scheduled=false; let finished=false; let refining=false; let lastRows=0; currentProcessingId='';
+    if($('source').selectedOptions[0]?.dataset.folder==='partial'){
+      const doc=await api('/api/web/parts/waiting/'+encodeURIComponent(src));
+      partStructure=doc.structure;
+      applyOcrMeta(doc);doc.rows.forEach(addRow);calcTotals();
+      $('status').textContent='Часть загружена. Можно исправить строки и повторить поиск.';
+      return;
+    }
+    const blocks=[]; let nameCells=[],digits=null; let scheduled=false; let finished=false; let refining=false; let lastRows=0; currentProcessingId='';
 
     const roleNames={single:'одностраничный',start:'начало',continuation:'продолжение',final:'итоги',other:'часть'};
 
@@ -2469,7 +2747,7 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
     const parsed=parseDocument(d, true);
 
-    combineNames(parsed.rows,nameCells);
+    partStructure=prepareFragment(parsed,nameCells);
     let catalogText;
     try { catalogText=await checkCatalog(parsed.rows,src); }
     catch(e){ catalogText=' Сверка недоступна. Оставлены данные OCR. '+e.message; }
@@ -2479,6 +2757,7 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
     const elapsed=((performance.now()-startedAt)/1000).toFixed(1);
     const checked=parsed.rows.filter(r=>r.name_check);
     const nameText=checked.length?' По ячейкам сверено '+checked.length+', изменено '+checked.filter(r=>r.name!==r.name_check.original).length+', проверить названия '+checked.filter(r=>r.name_check.review).length+'.':' По ячейкам сверить не удалось.';
+    for(const key of ['num','day','warehouse','group','shortage','extra']) $(key).value='';
     applyOcrMeta(parsed.meta);
 
     clearRows();
@@ -2499,11 +2778,11 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
   }catch(e){ $('status').textContent='Ошибка OCR: '+e.message; }
 
-  finally{ p.style.display='none'; p.value=100; ocrBtn.disabled=false; ocrRunning=false; updateSaveState(); setTimeout(()=>{ const sv=$('save'); if(sv && !sv.disabled){ try{ sv.focus({preventScroll:true}); }catch(e){ sv.focus(); } try{ sv.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){ try{ sv.scrollIntoView(); }catch(err){} } } }, 0); }
+  finally{ p.style.display='none'; p.value=100; ocrBtn.disabled=false; $('source').disabled=false; ocrRunning=false; updateSaveState(); setTimeout(()=>{ const sv=$('save'); if(sv && !sv.disabled){ try{ sv.focus({preventScroll:true}); }catch(e){ sv.focus(); } try{ sv.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){ try{ sv.scrollIntoView(); }catch(err){} } } }, 0); }
 
 };
 
-function renderResult(d){const box=$('importResult'); if(!box) return; box.replaceChildren(); box.append(el('h3','Импортированные данные (подтверждено)')); const meta=el('p','Файл: '+(d.source||'')+' · Ведомость №'+(d.number||'')+' · Дата: '+(d.date||'')+' · Склад: '+(d.warehouse||'')+' · Группа: '+(d.group||'')); meta.className='muted'; box.append(meta); const img=document.createElement('img'); img.src='/api/web/image/'+encodeURIComponent(d.source||''); img.style.maxHeight='260px'; img.style.display='block'; img.style.marginBottom='10px'; box.append(img); const sum=d.summary||{}; const c=el('div',''); c.className='cards'; for(const [k,v] of Object.entries({Недостача:(sum.shortage||'0')+' ₸',Излишки:(sum.extra||'0')+' ₸',Позиций:sum.positions||0,Расхождений:sum.discrepancies||0})){const x=el('div',k); x.append(el('strong',String(v))); c.append(x);} box.append(c); const tbl=document.createElement('table'); tbl.innerHTML='<thead><tr><th>№</th><th>Товар</th><th>Артикул</th><th>Штрихкод</th><th>Факт</th><th>Учёт</th><th>Расх.</th><th>Цена</th><th>Сумма ₸</th></tr></thead>'; const tb=document.createElement('tbody'); for(const r of (d.rows||[])){const tr=document.createElement('tr'); for(const k of ['row_no','name','sku','barcode','actual','book','diff','price','amount']){const td=el('td', k==='price'?formatPrice(r[k]):(k==='book'?formatQty(r[k]):(r[k]??''))); if(['diff','amount'].includes(k)) td.className=+r[k]<0?'neg':'pos'; tr.append(td);} tb.append(tr);} tbl.append(tb); box.append(tbl);}
+function renderResult(d){const box=$('importResult'); if(!box) return; box.replaceChildren(); box.append(el('h3','Импортированные данные (подтверждено)')); const meta=el('p','Файл: '+(d.source||'')+' · Ведомость №'+(d.number||'')+' · Дата: '+(d.date||'')+' · Склад: '+(d.warehouse||'')+' · Группа: '+(d.group||'')); meta.className='muted'; box.append(meta); const img=document.createElement('img'); img.src='/api/web/image/'+encodeURIComponent(d.source||''); img.style.maxHeight='260px'; img.style.display='block'; img.style.marginBottom='10px'; box.append(img); const sum=d.summary||{}; const c=el('div',''); c.className='cards'; for(const [k,v] of Object.entries({Недостача:formatPrice(sum.shortage||0)+' ₸',Излишки:formatPrice(sum.extra||0)+' ₸',Позиций:sum.positions||0,Расхождений:sum.discrepancies||0})){const x=el('div',k); x.append(el('strong',String(v))); c.append(x);} box.append(c); const tbl=document.createElement('table'); tbl.innerHTML='<thead><tr><th>№</th><th>Товар</th><th>Артикул</th><th>Штрихкод</th><th>Факт</th><th>Учёт</th><th>Расх.</th><th>Цена</th><th>Сумма ₸</th></tr></thead>'; const tb=document.createElement('tbody'); for(const r of (d.rows||[])){const tr=document.createElement('tr'); for(const k of ['row_no','name','sku','barcode','actual','book','diff','price','amount']){const td=el('td', k==='price'||k==='amount'?formatPrice(r[k]):(['actual','book','diff'].includes(k)?formatQty(r[k]):(r[k]??''))); if(['diff','amount'].includes(k)) td.className=+r[k]<0?'neg':'pos'; tr.append(td);} tb.append(tr);} tbl.append(tb); box.append(tbl);}
 
 const saveBtn=$('save');
 
@@ -2519,6 +2798,26 @@ if(saveBtn) saveBtn.onclick=async()=>{
 
     if(!rows.length) throw Error('Нет строк для импорта. Сначала распознайте документ или добавьте строки.');
 
+    if(isFragment()){
+      savingPart=true;
+      $('source').disabled=true;ocrBtn.disabled=true;saveBtn.disabled=true;
+      const source=$('source').value,folder=$('source').selectedOptions[0]?.dataset.folder||'input';
+      const payload={source,folder,structure:partStructure,rows,processing_id:currentProcessingId,
+        number:$('num').value,date:$('day').value,warehouse:$('warehouse').value,group:$('group').value,
+        shortage:$('shortage').value,extra:$('extra').value};
+      await scanOtherParts(source,folder);
+      const result=await api('/api/web/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      resetImport();
+      if(result.partial){
+        $('status').textContent=(result.duplicate?'':'Часть сохранена. Ревизия не создана. ')+result.reason;
+        $('importResult').replaceChildren();
+      }else{
+        $('status').textContent='Ревизия №'+result.number+' собрана из '+result.sources.length+' файлов. Строк: '+result.rows.length+'. Итоги сошлись.';
+        renderResult(result);
+      }
+      await init();
+      return;
+    }
     const totals=calcTotals();
 
     if(totals.bad>0) throw Error('Есть ошибки арифметики/чисел в строках ('+totals.bad+'). Исправьте факт/учёт/расх/цену (расхождение должно быть факт-учёт).');
@@ -2549,7 +2848,7 @@ if(saveBtn) saveBtn.onclick=async()=>{
 
   }catch(e){ $('status').textContent='Ошибка импорта: '+e.message; }
 
-  finally{ p.style.display='none'; p.value=100; updateSaveState(); }
+  finally{ savingPart=false; $('source').disabled=false; ocrBtn.disabled=false; p.style.display='none'; p.value=100; updateSaveState(); }
 
 };
 

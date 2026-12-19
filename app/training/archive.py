@@ -30,7 +30,10 @@ def unique_files(paths):
 def table_pages(gray):
     """Find horizontal rules, then the six rightmost numeric columns."""
     height, width = gray.shape
-    spread = width > 1.25 * height
+    # A cropped last sheet may be wider than tall. Its rules span the centre.
+    kernel = np.ones((1,max(1,int(width*.70))),np.uint8)
+    rules = cv2.morphologyEx((gray<190).astype('uint8'),cv2.MORPH_OPEN,kernel,borderValue=0)
+    spread = width > 1.25 * height and rules.any(axis=1).sum()<3
     for off in ([0,width//2] if spread else [0]):
         end = off+width//2 if spread else width
         lines = np.flatnonzero((gray[:,off:end] < 155).mean(1) > .78)
