@@ -104,6 +104,9 @@
 
 .collapsible-content.open{display:block}
 
+#nameCropTip{position:fixed;z-index:10000;pointer-events:none;max-width:calc(100vw - 20px);box-sizing:border-box;padding:10px 12px;border:1px solid #bdcddd;border-radius:10px;background:white;color:#20374d;box-shadow:0 6px 24px #142c4940;font:13px/1.4 system-ui}
+#nameCropTip canvas{display:block;max-width:100%;height:auto;margin:6px 0;background:#fff}
+#nameCropTip .details{white-space:pre-line;overflow-wrap:anywhere;color:#425971}
 </style>
 
 <header><h1><a href="/" style="color:inherit;text-decoration:none">Inventory Analyzer · 25</a></h1>
@@ -125,7 +128,7 @@
 
 <main>
 
-<section data-page="/"><h2>Дашборд</h2>
+<section data-page="/"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;width:100%"><h2 style="margin:0;flex:0 0 auto">Дашборд</h2><svg id="dashSpark" viewBox="0 0 800 36" width="100%" height="36" preserveAspectRatio="none" aria-hidden="true" style="display:block;flex:1 1 auto;min-width:0"></svg></div>
 
 <div id="dashSummary"></div>
 
@@ -289,6 +292,7 @@
 
 </main>
 
+<div id="nameCropTip" role="tooltip" hidden><strong></strong><canvas></canvas><div class="details"></div></div>
 <script>
 
 const $=id=>document.getElementById(id); const el=(t,tx)=>{const x=document.createElement(t); x.textContent=tx; return x;};
@@ -327,11 +331,11 @@ async function api(url,opts){const r=await fetch(url,opts); const t=await r.text
 
 function cards(id,s){const n=$(id); if(!n) return; /* IE/old Edge fallback: clear children */ if(n.replaceChildren){n.replaceChildren();} else {while(n.firstChild){n.removeChild(n.firstChild);} } const rows=[{k:'Недостача',v:formatPrice(s.shortage||0)+' ₸'},{k:'Излишки',v:formatPrice(s.extra||0)+' ₸'},{k:'Позиций',v:String(s.positions??0)},{k:'Расхождений',v:String(s.discrepancies??0)}]; for(const {k,v} of rows){const x=el('div',k); const b=el('strong',String(v)); x.append(b); n.append(x);}}
 
-function addRow(r={}){const tr=document.createElement('tr'); const keys=['row_no','name','sku','barcode','actual','book','diff','price']; const widths={row_no:'52px',name:'260px',sku:'90px',barcode:'130px',actual:'80px',book:'80px',diff:'80px',price:'110px'}; for(const k of keys){const td=document.createElement('td'); const inp=document.createElement('input'); inp.value=k==='price'?formatPriceExact(r[k]):(k==='book'?formatQtyExact(r[k]):(r[k]??'')); inp.dataset.k=k; inp.style.width=widths[k]; if(k!=='name'&&k!=='row_no') inp.inputMode='decimal'; if(k==='price'){ inp.style.textAlign='right'; inp.addEventListener('blur',()=>{inp.value=formatPriceExact(inp.value); calcTotals();}); } if(k==='book') inp.addEventListener('blur',()=>{inp.value=formatQtyExact(inp.value); calcTotals();}); td.append(inp); tr.append(td);} const td=document.createElement('td'); const b=document.createElement('button'); b.type='button'; b.textContent='×'; b.onclick=()=>{tr.remove(); calcTotals();}; td.append(b); tr.append(td); tr.ocrRowNo=r.ocr_row_no; tr.retryCheck=r.retry_check; markCatalog(tr,r.catalog_check); markName(tr,r.name_check); markCodes(tr,r); markDigits(tr,r); $('editRows').append(tr);}
+function addRow(r={}){const tr=document.createElement('tr'); const keys=['row_no','name','sku','barcode','actual','book','diff','price']; const widths={row_no:'52px',name:'260px',sku:'90px',barcode:'130px',actual:'80px',book:'80px',diff:'80px',price:'110px'}; for(const k of keys){const td=document.createElement('td'); const inp=document.createElement('input'); inp.value=k==='price'?formatPriceExact(r[k]):(k==='book'?formatQtyExact(r[k]):(r[k]??'')); inp.dataset.k=k; inp.style.width=widths[k]; if(k!=='name'&&k!=='row_no') inp.inputMode='decimal'; if(k==='price'){ inp.style.textAlign='right'; inp.addEventListener('blur',()=>{inp.value=formatPriceExact(inp.value); calcTotals();}); } if(k==='book') inp.addEventListener('blur',()=>{inp.value=formatQtyExact(inp.value); calcTotals();}); td.append(inp); tr.append(td);} const td=document.createElement('td'); const b=document.createElement('button'); b.type='button'; b.textContent='×'; b.onclick=()=>{tr.remove(); calcTotals();}; td.append(b); tr.append(td); tr.ocrRowNo=r.ocr_row_no; tr.retryCheck=r.retry_check; markCatalog(tr,r.catalog_check); markName(tr,r.name_check); markCodes(tr,r); markDigits(tr,r); bindNameCrop(tr,r); $('editRows').append(tr);}
 
-function clearRows(){const n=$('editRows'); if(n) { if(n.replaceChildren){n.replaceChildren();} else {while(n.firstChild){n.removeChild(n.firstChild);} } } calcTotals();}
+function clearRows(){hideNameCrop();const n=$('editRows'); if(n) { if(n.replaceChildren){n.replaceChildren();} else {while(n.firstChild){n.removeChild(n.firstChild);} } } calcTotals();}
 
-function readRows(){return [...document.querySelectorAll('#editRows tr')].map(tr=>{const o={}; if(tr.digitCheck) o.digit_check=tr.digitCheck; if(tr.ocrRowNo) o.ocr_row_no=tr.ocrRowNo; if(tr.retryCheck) o.retry_check=tr.retryCheck; if(tr.nameCheck) o.name_check=tr.nameCheck; if(tr.catalogCheck) o.catalog_check=tr.catalogCheck; tr.querySelectorAll('input').forEach(i=>o[i.dataset.k]=i.value.trim()); return o;}).filter(o=>['name','sku','barcode','actual','book','diff','price'].some(k=>(o[k]||'')!==''));}
+function readRows(){return [...document.querySelectorAll('#editRows tr')].map(tr=>{const o={}; if(tr.digitCheck) o.digit_check=tr.digitCheck; if(tr.ocrRowNo) o.ocr_row_no=tr.ocrRowNo; if(tr.retryCheck) o.retry_check=tr.retryCheck; if(tr.nameBox) o.name_box=tr.nameBox; if(tr.nameCheck) o.name_check=tr.nameCheck; if(tr.catalogCheck) o.catalog_check=tr.catalogCheck; tr.querySelectorAll('input').forEach(i=>o[i.dataset.k]=i.value.trim()); return o;}).filter(o=>['name','sku','barcode','actual','book','diff','price'].some(k=>(o[k]||'')!==''));}
 
 let ocrRunning=false, savingPart=false, partStructure=null, currentProcessingId='';
 const isFragment=()=>partStructure && !(partStructure.header && partStructure.totals);
@@ -395,6 +399,19 @@ function updateSaveState(totals){
 document.addEventListener('input',e=>{ if(e.target && e.target.closest('#editRows')) calcTotals(); });
 
 function boxOf(b){const xs=b.map(p=>p[0]), ys=b.map(p=>p[1]); return {x:Math.min(...xs),y:Math.min(...ys),x2:Math.max(...xs),y2:Math.max(...ys),cy:(Math.min(...ys)+Math.max(...ys))/2,h:Math.max(1,Math.max(...ys)-Math.min(...ys))};}
+
+function mergeNameBox(row,box){
+  if(!box)return;
+  const prev=row.name_box;
+  row.name_box=prev?[Math.min(prev[0],box[0]),Math.min(prev[1],box[1]),
+    Math.max(prev[2],box[2]),Math.max(prev[3],box[3])]:box;
+}
+
+function rememberNameBlock(row,it,fraction=1){
+  if(!it.absolute?.length)return;
+  const b=boxOf(it.absolute);
+  mergeNameBox(row,[Math.floor(b.x),Math.floor(b.y),Math.ceil(b.x+(b.x2-b.x)*fraction),Math.ceil(b.y2)]);
+}
 
 function parseOcrToRows(blocks){
 
@@ -693,6 +710,7 @@ function parseOcrToRows(blocks){
 
                         const skuOccupied = rest.some(o=>o!==it && B['sku'] && o.x<B['sku'].right && o.x2>B['sku'].left && /[0-9]/.test(o.text));
             if(!skuOccupied && tokCenter>=B['sku'].left && tokCenter<B['sku'].right+10){
+              rememberNameBlock(row,it,mSk[1].length/ttrim.length);
               row.name=(row.name?row.name+' ':'')+mSk[1];
               row.sku=(row.sku?row.sku+' ':'')+mSk[2];
               continue;
@@ -715,6 +733,7 @@ function parseOcrToRows(blocks){
           const b=boxOf(it.absolute);
           (row._boxes??={})[target]=row[target]?null:[b.x,b.y,b.x2,b.y+b.h].map(Math.round);
         }
+        if(target==='name')rememberNameBlock(row,it);
         row[target]=(row[target]?row[target]+' ':'')+it.text;
 
       }
@@ -723,6 +742,7 @@ function parseOcrToRows(blocks){
 
     } else {
 
+      rest.forEach(it=>rememberNameBlock(row,it));
       row.name=rest.map(i=>i.text).join(' ');
 
     }
@@ -918,7 +938,7 @@ function parseOcrToRows(blocks){
 
       const p=final[final.length-1];
 
-      if(r._hasName){ const frag=r.name.replace(/^\d+\s*/,'').trim(); if(frag) p.name=(p.name?p.name+' ':'')+frag; }
+      if(r._hasName){ mergeNameBox(p,r.name_box); const frag=r.name.replace(/^\d+\s*/,'').trim(); if(frag) p.name=(p.name?p.name+' ':'')+frag; }
 
       for(const k of ['actual','book','diff','price','sku','barcode']){ if(!p[k] && r[k]) p[k]=r[k]; }
 
@@ -1131,7 +1151,7 @@ function renderWarehouseBars(revs){
 
     const group=document.createElement('div'); group.style.cssText='padding-bottom:10px'+(gi<items.length-1?';border-bottom:1px solid #e2e8f0':'');
 
-    const title=el('div',it.warehouse); title.style.cssText='color:#334155;font-weight:600;font-size:18px;margin-bottom:6px';
+    const title=el('div',it.warehouse); const neg=it.extra-it.shortage<0; title.style.cssText='color:'+(neg?'#fff':'#334155')+';background:'+(neg?'#d64545':'transparent')+';font-weight:600;font-size:18px;margin-bottom:6px;padding:2px 6px;border-radius:4px;display:inline-block';
 
     group.append(title);
 
@@ -1234,6 +1254,108 @@ function renderDiscrepancyBars(revs){
   if(!wrap.children.length) return el('p','Расхождений нет');
 
   return wrap;
+
+}
+
+function updateDashSpark(revs){
+
+  const svg=$('dashSpark'); if(!svg) return;
+
+  svg.replaceChildren();
+
+  const arr=[...(revs||[])].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||((a.id||0)-(b.id||0))).map(r=>parseNum(r.result)||(parseNum(r.extra)||0)-(parseNum(r.shortage)||0));
+
+  const baseVals=arr.length?(arr.length===1?[arr[0],arr[0]]:arr):[0,0];
+
+  const vals=[]; for(let c=0;c<10;c++) vals.push(...baseVals);
+
+  const W=800,H=36,pad=4;
+
+  const max=Math.max(...vals,0), min=Math.min(...vals,0);
+
+  const range=max-min||1;
+
+  const pts=vals.map((v,i)=>({x:pad+(vals.length===1? (W-2*pad)/2 : (W-2*pad)*i/(vals.length-1)), y:H-pad-(v-min)/range*(H-2*pad), v}));
+
+  const d='M '+pts.map(p=>p.x+','+p.y).join(' L ');
+
+  const zeroY=H-pad-(0-min)/range*(H-2*pad);
+
+  const defs=svgNode('defs',{});
+
+  const cp=svgNode('clipPath',{id:'sparkNegClip'}); cp.append(svgNode('rect',{x:0,y:zeroY,width:W,height:H-zeroY})); defs.append(cp); svg.append(defs);
+
+  const trail=svgNode('path',{d,fill:'none',stroke:'#1f9d6e','stroke-width':2.6,'stroke-linecap':'round',opacity:'0.95'});
+
+  svg.append(trail);
+
+  const redTrail=svgNode('path',{d,fill:'none',stroke:'#d64545','stroke-width':2.6,'stroke-linecap':'round',opacity:'0.95','clip-path':'url(#sparkNegClip)'});
+
+  svg.append(redTrail);
+
+  const dot=svgNode('circle',{cx:pts[0].x,cy:pts[0].y,r:3.2,stroke:'#fff','stroke-width':1});
+
+  svg.append(dot);
+
+  const meas=svgNode('path',{d,fill:'none',stroke:'none'});
+
+  svg.append(meas);
+
+  const totalLen=meas.getTotalLength();
+
+  const maxTail=Math.max(24,totalLen*0.18);
+
+  window.__dashSpark={pts,vals,dot,trail,redTrail,totalLen,maxTail,last:performance.now(),progress:0};
+
+  if(window.__dashSparkAnim) cancelAnimationFrame(window.__dashSparkAnim);
+
+  function step(now){
+
+    const st=window.__dashSpark; if(!st) return;
+
+    const dt=now-st.last; st.last=now;
+
+    st.progress += dt/8800;
+
+    if(st.progress>=1) st.progress=0;
+
+    const pos=st.progress*st.totalLen;
+
+    const pt=meas.getPointAtLength(pos);
+
+    const idx=Math.min(Math.floor(st.progress*(st.pts.length-1)),st.pts.length-1);
+
+    const v=st.pts[idx].v;
+
+    const color='#1f9d6e';
+
+    st.dot.setAttribute('cx',pt.x); st.dot.setAttribute('cy',pt.y);
+
+    st.dot.setAttribute('fill',color);
+
+    const tail=pos;
+
+    const fade=1;
+
+    st.dot.setAttribute('opacity',fade);
+
+    st.trail.setAttribute('opacity',0.95*fade);
+
+    st.redTrail.setAttribute('opacity',0.95*fade);
+
+    st.trail.setAttribute('stroke-dasharray',tail+' '+(st.totalLen-tail));
+
+    st.redTrail.setAttribute('stroke-dasharray',tail+' '+(st.totalLen-tail));
+
+    st.trail.setAttribute('stroke-dashoffset',-pos);
+
+    st.redTrail.setAttribute('stroke-dashoffset',-pos);
+
+    window.__dashSparkAnim=requestAnimationFrame(step);
+
+  }
+
+  window.__dashSparkAnim=requestAnimationFrame(step);
 
 }
 
@@ -1363,9 +1485,15 @@ function renderManagerStructure(revs,t){
 
   const box=$('managerStructure'); if(!box) return; box.replaceChildren();
 
+  const totalResult=(revs||[]).reduce((s,r)=>s+(parseNum(r.result)||(parseNum(r.extra)||0)-(parseNum(r.shortage)||0)),0);
+
+  const bad=totalResult<0;
+
+  const titleStyle=bad?'background:#d64545;color:#fff;padding:2px 6px;border-radius:4px;display:inline-block':'';
+
   const chart=document.createElement('a'); chart.className='chart-card'; chart.href='/monitoring'; chart.title='Итоги ревизий график';
 
-  chart.append(el('h3','Итоги ревизий график'));
+  const chartH=el('h3','Итоги ревизий график'); if(titleStyle) chartH.style.cssText=titleStyle; chart.append(chartH);
 
   chart.append(renderRevLine(revs||[]));
 
@@ -1373,11 +1501,11 @@ function renderManagerStructure(revs,t){
 
   const card=document.createElement('a'); card.className='chart-card'; card.href='/analytics#overstocksAnalytics';
 
-  card.append(el('h3','Итоги ревизии'));
+  const cardH=el('h3','Суммарная итоги ревизии'); if(titleStyle) cardH.style.cssText=titleStyle; card.append(cardH);
 
   card.append(renderDonutBars([{label:'Потери',value:short,color:'#d64545'},{label:'Излишки',value:extra,color:'#1f9d6e'}],{intOnly:true}));
 
-  const whCard=document.createElement('div'); whCard.className='chart-card'; whCard.append(el('h3','Итоги по складам')); whCard.append(renderWarehouseBars(revs||[]));
+  const whCard=document.createElement('div'); whCard.className='chart-card'; const whH=el('h3','Итоги по складам'); if(titleStyle) whH.style.cssText=titleStyle; whCard.append(whH); whCard.append(renderWarehouseBars(revs||[]));
 
   const left=document.createElement('div'); left.style.cssText='display:flex;flex-direction:column;gap:16px;min-width:0'; left.append(card,whCard);
 
@@ -1704,7 +1832,7 @@ async function loadDashboard(){
 
     const d=await api('/api/analytics/revisions'); const revs=d.revisions||[];
 
-    renderDashboard(revs,d.totals||{}); renderManagerStructure(revs,d.totals||{}); renderRevisionHistory(revs); renderRevTable(revs); renderRecentRevs(revs);
+    renderDashboard(revs,d.totals||{}); renderManagerStructure(revs,d.totals||{}); renderRevisionHistory(revs); renderRevTable(revs); renderRecentRevs(revs); updateDashSpark(revs);
 
     // Load interesting events
 
@@ -2241,7 +2369,7 @@ function combineNames(rows,cells){
     if(!cell || !cell.text) continue;
     if(!row.name && cell.score>=0.8 && /[а-яa-z]/i.test(cell.text)){
       row.name=cell.text.trim().replace(/[. ]+$/,'');
-      row.name_check={original:'',candidate:row.name,raw:cell.raw,score:cell.score,review:true};
+      row.name_check={original:'',bounds:cell.bounds,candidate:row.name,raw:cell.raw,score:cell.score,review:true};
       continue;
     }
     if(!row.name)continue;
@@ -2271,12 +2399,74 @@ function combineNames(rows,cells){
   }
 }
 
+// Use natural image pixels, including the page offset of a two-page scan.
+let cropTarget=null;
+function hideNameCrop(){
+  cropTarget?.removeAttribute('aria-describedby');
+  cropTarget=null;
+  $('nameCropTip').hidden=true;
+}
+
+function bindNameCrop(tr,row){
+  const box=row.name_check?.bounds || row.name_box;
+  if(!Array.isArray(box)||box.length!==4||!box.every(Number.isFinite))return;
+  tr.nameBox=box;
+  const input=tr.querySelector('[data-k="name"]'), preview=$('preview');
+  const url=preview.src;
+  if(!url)return;
+  const details=input.title;
+  input.removeAttribute('title');
+  const open=async()=>{
+    hideNameCrop();
+    cropTarget=input;
+    const img=preview.src===url?preview:new Image();
+    if(img!==preview)img.src=url;
+    if(!img.complete || !img.naturalWidth){
+      try{await img.decode()}catch{if(cropTarget===input)input.title=details;return}
+    }
+    if(cropTarget!==input || !input.isConnected || img.src!==url)return;
+    const x=Math.max(0,box[0]),y=Math.max(0,box[1]);
+    const w=Math.min(img.naturalWidth,box[2])-x,h=Math.min(img.naturalHeight,box[3])-y;
+    if(w<=0||h<=0)return;
+    const tip=$('nameCropTip'), canvas=tip.querySelector('canvas');
+    const scale=Math.min(3,(innerWidth-48)/w,innerHeight*.45/h);
+    if(scale<=0)return;
+    canvas.width=Math.round(w*scale); canvas.height=Math.round(h*scale);
+    const ctx=canvas.getContext('2d');
+    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(img,x,y,w,h,0,0,canvas.width,canvas.height);
+    const num=tr.querySelector('[data-k="row_no"]').value;
+    tip.querySelector('strong').textContent='Оригинал'+(num?' · строка '+num:'')+' · ×'+Number(scale.toFixed(1));
+    tip.querySelector('.details').textContent=details;
+    tip.hidden=false;
+    const rect=input.getBoundingClientRect(), margin=10;
+    const left=Math.max(margin,Math.min(rect.left,innerWidth-tip.offsetWidth-margin));
+    const above=rect.top-tip.offsetHeight-margin;
+    tip.style.left=left+'px';
+    tip.style.top=(above>=margin?above:Math.max(margin,Math.min(rect.bottom+margin,innerHeight-tip.offsetHeight-margin)))+'px';
+    input.setAttribute('aria-describedby',tip.id);
+  };
+  const close=()=>{if(cropTarget===input)hideNameCrop()};
+  input.addEventListener('mouseenter',open);
+  input.addEventListener('mouseleave',close);
+  input.addEventListener('focus',()=>{if(!ocrRunning && input.matches(':focus-visible'))open()});
+  input.addEventListener('blur',close);
+  input.addEventListener('input',close);
+}
+if(page==='/import'){
+  window.addEventListener('scroll',hideNameCrop,true);
+  window.addEventListener('resize',hideNameCrop);
+  window.addEventListener('blur',hideNameCrop);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')hideNameCrop()});
+}
+
 function markName(tr,check){
   if(!check) return;
   tr.nameCheck=check;
   const input=tr.querySelector('[data-k="name"]');
   if(!check.review && input.value===check.original) return;
-  input.title='Первый проход: '+check.original+'\nПо ячейке: '+check.candidate;
+  input.title=(check.original?'Первый проход: '+check.original+'\n':'')+'По ячейке: '+check.candidate;
   input.style.backgroundColor=check.review?'#ffe0b2':'#d4f5df';
   input.style.color='#19251e';
   if(check.review){
