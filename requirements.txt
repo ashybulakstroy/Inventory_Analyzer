@@ -5,3 +5,6 @@ onnxruntime
 opencv-python
 numpy
 pytest
+torch
+torchvision
+pillow

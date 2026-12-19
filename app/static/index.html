@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inventory Analyzer</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inventory Analyzer</title>
 
 <style>body{font:15px system-ui;background:#f1f5f9;color:#18283b;margin:0}header{background:#152b43;color:white;padding:22px 5%}header a{color:#cfe7ff;margin-right:14px;text-decoration:none;font-size:30px}header a.active{color:#fff;text-decoration:underline}main{max-width:1400px;margin:auto;padding:24px}section{background:white;padding:20px;margin-bottom:18px;border-radius:12px}input,select,button{font:inherit;padding:9px;border:1px solid #cbd5e1;border-radius:6px;margin:4px}button{background:#175d87;color:white;cursor:pointer}button:disabled{opacity:.6;cursor:wait}button:focus{outline:3px solid #175d87;outline-offset:2px;box-shadow:0 0 0 4px rgba(23,93,135,.25)}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}.cards{display:flex;gap:20px;flex-wrap:wrap}.cards div{flex:1;background:#f1f5f9;padding:20px;border-radius:8px;min-width:140px}strong{display:block;font-size:26px}img{max-width:100%;max-height:420px}.neg{color:#b42318}.pos{color:#087b57}.muted{color:#64748b}#editTable input{width:100%;box-sizing:border-box;margin:0}#editTable td{padding:4px}
 
@@ -231,7 +231,7 @@
 
 <section data-page="/import"><h2>Импорт и проверка документа</h2>
 
-<div style="margin:6px 0"><select id="source"></select><button id="show" type="button">Увеличить изображение</button><button id="ocr" type="button">Распознать и заполнить</button> <span class="muted">или вставьте изображение из буфера (Ctrl+V)</span> <progress id="prog" max="100" style="display:none;width:220px;vertical-align:middle"></progress></div>
+<div style="margin:6px 0"><select id="source"></select><button id="show" type="button" title="Увеличить изображение">🔍</button><button id="ocr" type="button">Распознать и заполнить</button> <span class="muted">или вставьте изображение из буфера (Ctrl+V)</span> <progress id="prog" max="100" style="display:none;width:220px;vertical-align:middle"></progress></div>
 
 <div><img id="preview" alt=""></div>
 
@@ -249,7 +249,7 @@
 
 <div style="margin-top:8px"><button id="addRow" type="button">+ Строка</button> <button id="save" type="button" disabled>Подтвердить и сохранить</button> <span id="saveHint" class="muted"></span></div>
 
-<p id="status" class="muted"></p>
+<p id="status" class="muted"></p><p id="caseLine" class="muted" style="font-weight:bold"></p>
 
 <div id="importResult"></div></section>
 
@@ -337,7 +337,7 @@ function clearRows(){const n=$('editRows'); if(n) { if(n.replaceChildren){n.repl
 
 function readRows(){return [...document.querySelectorAll('#editRows tr')].map(tr=>{const o={}; tr.querySelectorAll('input').forEach(i=>o[i.dataset.k]=i.value.trim()); return o;}).filter(o=>['name','sku','barcode','actual','book','diff','price'].some(k=>(o[k]||'')!==''));}
 
-let ocrRunning=false;
+let ocrRunning=false; let currentProcessingId='';
 
 function calcTotals(){const rows=readRows(); let shortage=0, extra=0, n=0, bad=0; for(const r of rows){ n++; const a=parseNum(r.actual), b=parseNum(r.book), d=parseNum(r.diff), p=parseNum(r.price); if([a,b,d,p].some(x=>!isFinite(x))){ bad++; continue; } if(Math.abs((a-b)-d)>0.001) bad++; const amt=d*p; if(amt<0) shortage+=-amt; if(amt>0) extra+=amt; } const diff=extra-shortage; const el=$('calcTotals'); if(el){ while(el.firstChild) el.removeChild(el.firstChild); if(rows.length){ el.append('Итого по таблице: недостача '+shortage.toFixed(2)+' ₸, излишки '+extra.toFixed(2)+' ₸, позиций '+n+(bad?(' | ошибок арифметики/чисел: '+bad):'')+' '); const badge=document.createElement('span'); badge.className='diff-badge '+(diff>0.0005?'diff-pos':diff<-0.0005?'diff-neg':''); badge.textContent='Разница (излишки − недостача): '+(diff>0?'+':'')+formatPrice(diff)+' ₸'; el.append(badge); } } const res={shortage,extra,diff,n,bad}; try{ if(typeof updateSaveState==='function') updateSaveState(res); }catch(e){} return res;}
 
@@ -357,7 +357,7 @@ function qualityState(totals){
 
   if(!isFinite(ds)||!isFinite(de)) return {ok:false,reason:'итоги документа должны быть числами'};
 
-  if(Math.abs(ds-totals.shortage)>0.01 || Math.abs(de-totals.extra)>0.01) return {ok:false,reason:'итоги не сошлись — проверьте строки и итоги'};
+  if(Math.abs(ds-totals.shortage)>0.01 || Math.abs(de-totals.extra)>0.01) return {ok:false,reason:'итоги не сошлись — по документу недостача '+ds.toFixed(2)+' / излишки '+de.toFixed(2)+', по таблице недостача '+totals.shortage.toFixed(2)+' / излишки '+totals.extra.toFixed(2)+' — проверьте строки и итоги'};
 
   return {ok:true,reason:''};
 
@@ -2117,8 +2117,9 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
   $('status').textContent='Идёт распознавание…'; p.style.display='inline-block'; p.value=0; p.max=100; ocrBtn.disabled=true;
 
+    currentProcessingId='';
+  const _cl=$('caseLine'); if(_cl) _cl.textContent='';
   ocrRunning=true; updateSaveState();
-
   clearRows();
 
   try{
@@ -2127,7 +2128,7 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
     const productsPromise=api('/api/web/products').catch(()=>[]);
 
-    const blocks=[]; let scheduled=false; let finished=false; let refining=false; let lastRows=0;
+         const blocks=[]; let scheduled=false; let finished=false; let refining=false; let lastRows=0; currentProcessingId='';
 
     const roleNames={single:'одностраничный',start:'начало',continuation:'продолжение',final:'итоги',other:'часть'};
 
@@ -2147,7 +2148,7 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
      tpl=parsed.layout&&parsed.layout.pages.length?(' · шаблон: '+parsed.layout.pages.map(p=>roleNames[p.role]||p.role).join(' + ')):'';}catch(e){}
 
-      $('status').textContent=(refining?'Уточнение названий…':'Идёт распознавание…')+' блоков: '+blocks.length+', строк в таблице: '+lastRows+tpl;
+      $('status').textContent=(refining?'Уточнение названий…':'Идёт распознавание…')+' блоков: '+blocks.length+', строк в таблице: '+lastRows+tpl+(currentProcessingId?' · кейс '+currentProcessingId:''); const cl=$('caseLine'); if(cl) cl.textContent=currentProcessingId?'Кейс: '+currentProcessingId:'';
 
     };
 
@@ -2155,7 +2156,7 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
     await ocrStream(src, ev=>{
 
-      if(ev.type==='start'){ if(ev.total) p.max=ev.total; $('status').textContent='Идёт распознавание… найдено областей: '+(ev.total||0); }
+              if(ev.type==='start'){ if(ev.total) p.max=ev.total; currentProcessingId=ev.processing_id||currentProcessingId||''; console.log('OCR start, processing_id=', currentProcessingId, 'ev=', ev); $('status').textContent='Идёт распознавание… найдено областей: '+(ev.total||0)+(currentProcessingId?(' · кейс '+currentProcessingId):''); const cl=$('caseLine'); if(cl) cl.textContent=currentProcessingId?'Кейс: '+currentProcessingId:''; }
 
       else if(ev.type==='block'){
 
@@ -2199,7 +2200,7 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
      tplText=parsed.layout&&parsed.layout.pages.length?(' Шаблон: '+parsed.layout.pages.map(p=>roleNames[p.role]||p.role).join(' + ')+'.'):'';}catch(e){}
 
-    $('status').textContent='Готово: распознано блоков '+(d||[]).length+', строк в таблице '+$('editRows').querySelectorAll('tr').length+'.'+tplText+' Проверьте №/факт/учёт/расх/цена и итоги, затем сохраните.';
+    $('status').textContent='Готово: распознано блоков '+(d||[]).length+', строк в таблице '+$('editRows').querySelectorAll('tr').length+'.'+tplText+' Проверьте №/факт/учёт/расх/цена и итоги, затем сохраните.'+(currentProcessingId?' Кейс: '+currentProcessingId:''); const cl=$('caseLine'); if(cl) cl.textContent=currentProcessingId?'Кейс: '+currentProcessingId:'';
 
     try{
 
@@ -2217,7 +2218,7 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
           clearRows(); parsed.rows.forEach(r=>addRow(r)); calcTotals(); focusLastRow();
 
-          $('status').textContent='Готово: распознано блоков '+(d||[]).length+', строк в таблице '+$('editRows').querySelectorAll('tr').length+', сверено со справочником: '+matched+'. Проверьте №/факт/учёт/расх/цена и итоги, затем сохраните.';
+          $('status').textContent='Готово: распознано блоков '+(d||[]).length+', строк в таблице '+$('editRows').querySelectorAll('tr').length+', сверено со справочником: '+matched+'. Проверьте №/факт/учёт/расх/цена и итоги, затем сохраните.'+(currentProcessingId?' Кейс: '+currentProcessingId:''); const cl=$('caseLine'); if(cl) cl.textContent=currentProcessingId?'Кейс: '+currentProcessingId:'';
 
         }
 
@@ -2265,11 +2266,11 @@ if(saveBtn) saveBtn.onclick=async()=>{
 
     }
 
-    const payload={source:$('source').value,number:$('num').value,date:$('day').value,warehouse:$('warehouse').value,group:$('group').value,shortage:totals.shortage.toFixed(2),extra:totals.extra.toFixed(2),rows};
+    const payload={source:$('source').value,processing_id:currentProcessingId||'',number:$('num').value,date:$('day').value,warehouse:$('warehouse').value,group:$('group').value,shortage:totals.shortage.toFixed(2),extra:totals.extra.toFixed(2),rows};
 
     const res=await api('/api/web/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
 
-    $('status').textContent='Импорт завершён. Итоги сошлись. Ревизия №'+res.id+' сохранена.';
+    $('status').textContent='Импорт завершён. Итоги сошлись. Ревизия №'+res.id+' сохранена.'+(res.processing_id?' Кейс: '+res.processing_id:'');
 
     renderResult(res);
 

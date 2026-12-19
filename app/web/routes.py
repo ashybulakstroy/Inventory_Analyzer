@@ -7,15 +7,42 @@ from fastapi.responses import FileResponse
 from app.core import validate,summary,analyze,number
 from app.database.db import db, ROOT, upsert_product
 INPUT=ROOT/'data/input'
+ARCHIVE=ROOT/'data/archive'
 router=APIRouter(prefix='/web', tags=['web'])
 
 @router.get('/images')
 def images(): return sorted(p.name for p in INPUT.iterdir() if p.suffix.lower() in {'.jpeg','.jpg','.png'})
 
 def source(name):
+    # support both input and archive folders
+    if (INPUT/name).is_file():
+        return INPUT/name
+    if (ARCHIVE/name).is_file():
+        return ARCHIVE/name
     names=images()
     if name not in names: raise HTTPException(404,'Файл не найден')
     return INPUT/name
+
+def archive_file(name):
+    import shutil
+    ARCHIVE.mkdir(parents=True, exist_ok=True)
+    src=INPUT/name
+    if not src.is_file():
+        # already archived?
+        if (ARCHIVE/name).is_file():
+            return ARCHIVE/name
+        raise HTTPException(404,'Файл не найден')
+    dst=ARCHIVE/name
+    if dst.exists():
+        stem=dst.stem; suf=dst.suffix
+        i=1
+        while True:
+            cand=ARCHIVE/f'{stem}_{i}{suf}'
+            if not cand.exists():
+                dst=cand; break
+            i+=1
+    shutil.move(str(src), str(dst))
+    return dst
 
 @router.get('/image/{name}')
 def image(name:str): return FileResponse(source(name))
@@ -41,6 +68,8 @@ def upload_image(payload:dict):
 
 @router.post('/import')
 def import_revision(payload:dict):
+    import uuid
+    processing_id = (payload.get('processing_id') if isinstance(payload, dict) else None) or uuid.uuid4().hex
     try:
         p=source(payload['source']); rows=validate(payload['rows']); day=date.fromisoformat(payload['date']).isoformat()
         if not rows or not all(str(payload[k]).strip() for k in ('number','warehouse','group')): raise ValueError('Заполните реквизиты и строки')
@@ -52,13 +81,48 @@ def import_revision(payload:dict):
                 (p.name,digest,payload['number'],day,payload['warehouse'],payload['group'],json.dumps(rows,default=str,ensure_ascii=False)))
             rev_id=cur.lastrowid
             for r in rows: upsert_product(c, r)
-        data={'ok':True,'id':rev_id,'source':p.name,'number':payload['number'],'date':day,'warehouse':payload['warehouse'],'group':payload['group'],
+        training_type=str(payload.get('document_type') or 'inventory').strip() or 'inventory'
+        try:
+            archived=archive_file(p.name)
+        except Exception:
+            archived=p
+        # Lazily build training datasets: store a copy per document type (best-effort).
+        try:
+            import shutil
+            tdir=ROOT/'data'/'training'/training_type
+            tdir.mkdir(parents=True, exist_ok=True)
+            tdst=tdir/archived.name
+            if not tdst.exists():
+                shutil.copy2(str(archived), str(tdst))
+        except Exception:
+            pass
+        data={'ok':True,'id':rev_id,'processing_id':processing_id,'source':p.name,'number':payload['number'],'date':day,'warehouse':payload['warehouse'],'group':payload['group'],
               'summary':summary(rows),'rows':rows}
         return json.loads(json.dumps(data,default=str,ensure_ascii=False))
-    except sqlite3.IntegrityError:
-        raise HTTPException(400,'Дубликат: этот документ (файл или содержимое) уже был импортирован')
+    except sqlite3.IntegrityError as e:
+        case_id = None
+        try:
+            from app.cases import add_case, collect_debug_info
+            case = add_case(file=payload.get('source'), reason='duplicate document', debug=collect_debug_info(e, stage='import', payload=payload), stage='import', case_id=processing_id)
+            case_id = case.id
+        except Exception:
+            pass
+        detail = 'Дубликат: этот документ (файл или содержимое) уже был импортирован'
+        if case_id:
+            detail = f'{detail} (кейс {case_id})'
+        raise HTTPException(400, detail)
     except (ValueError,KeyError,ArithmeticError,TypeError) as e:
-        raise HTTPException(400,str(e))
+        case_id = None
+        try:
+            from app.cases import add_case, collect_debug_info
+            case = add_case(file=payload.get('source'), reason=str(e), debug=collect_debug_info(e, stage='import', payload=payload), stage='import', case_id=processing_id)
+            case_id = case.id
+        except Exception:
+            pass
+        detail = str(e)
+        if case_id:
+            detail = f'{detail} (кейс {case_id})'
+        raise HTTPException(400, detail)
 
 @router.get('/revisions')
 def revisions():

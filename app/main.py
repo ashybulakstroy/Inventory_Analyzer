@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from app.database.db import ROOT
-from app import web, analytics, monitoring, reporting
+from app import web, analytics, monitoring, reporting, cases, training
 from app import ocr as ocr_module
 
 app=FastAPI(title='Inventory Analyzer')
@@ -13,11 +13,13 @@ app.include_router(ocr_module.router, prefix='/api')
 app.include_router(analytics.router, prefix='/api')
 app.include_router(monitoring.router, prefix='/api')
 app.include_router(reporting.router, prefix='/api')
+app.include_router(cases.router, prefix='/api')
+app.include_router(training.router, prefix='/api')
 
 app.mount('/static', StaticFiles(directory=ROOT/'app/static'), name='static')
 
 def page():
-    return FileResponse(ROOT/'app/static/index.html')
+    return FileResponse(ROOT/'app/static/index.html', headers={'Cache-Control':'no-store, no-cache, must-revalidate, max-age=0','Pragma':'no-cache','Expires':'0'})
 
 # section pages (one business-process focus per page)
 @app.get('/')

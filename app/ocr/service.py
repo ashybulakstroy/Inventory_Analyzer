@@ -68,12 +68,130 @@ def _get_numeric_engine():
         _numeric_engine=RapidOCR(params=params)
     return _numeric_engine
 
+def _split_once(crop):
+    import cv2, numpy as np
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY) if (hasattr(crop,'ndim') and crop.ndim == 3) else crop
+    if gray.size == 0:
+        return [crop]
+    _, binimg = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    colsum = binimg.sum(axis=0)
+    h = binimg.shape[0]
+    med = float(np.median(colsum)) if colsum.size else 0.0
+    thresh = max(1.0, med * 0.40)
+    gaps = []
+    start = None
+    for x, s in enumerate(colsum):
+        if s < thresh:
+            if start is None:
+                start = x
+        else:
+            if start is not None and x - start >= 3:
+                gaps.append((start, x))
+            start = None
+    if start is not None and len(colsum) - start >= 3:
+        gaps.append((start, len(colsum)))
+    best = None
+    for a, b in gaps:
+        if a < 4 or b > len(colsum) - 4:
+            continue
+        if best is None or (b - a) > (best[1] - best[0]):
+            best = (a, b)
+    if best is None:
+        return [crop]
+    mid = (best[0] + best[1]) // 2
+    left = crop[:, :mid]
+    right = crop[:, mid:]
+    if left.shape[1] < 4 or right.shape[1] < 4:
+        return [crop]
+    return [left, right]
+
+
+def _image_split_crops(crop):
+    parts = _split_once(crop)
+    if len(parts) == 1:
+        return parts
+    out = []
+    for p in parts:
+        out.extend(_image_split_crops(p))
+    return out
+
+
+def _merge_spaces(tiny, base):
+    """Transfer spacing from base OCR text onto tiny-model characters."""
+    base = (base or '').strip().strip('[](){}')
+    tiny = tiny or ''
+    tiny_ns = [c for c in tiny if not c.isspace()]
+    base_ns = [c for c in base if not c.isspace()]
+    if not tiny_ns or len(tiny_ns) != len(base_ns):
+        return None
+    def norm(c):
+        return '0' if c in '0OОоo©@Ø⌀' else c
+    if ''.join(norm(c) for c in tiny_ns) != ''.join(norm(c) for c in base_ns):
+        return None
+    out = []
+    ti = 0
+    space_pending = False
+    for bc in base:
+        if bc.isspace():
+            space_pending = True
+            continue
+        if ti >= len(tiny_ns):
+            return None
+        if space_pending and out and not out[-1].isspace():
+            out.append(' ')
+        out.append(tiny_ns[ti])
+        ti += 1
+        space_pending = False
+    return ''.join(out)
+
+
 def recognize(path: Path):
-    with _lock:
-        engine=_get_engine()
-        result=engine(str(path))
-    if result.txts is None: return []
-    return [{'text':str(t),'score':float(s),'box':b.tolist() if hasattr(b,'tolist') else b} for t,s,b in zip(result.txts,result.scores,result.boxes)]
+    # Consume the streaming pipeline so non-stream callers get the same
+    # refinements (including space fixes) as the UI.
+    blocks=[]
+    for ev in recognize_stream(path):
+        if ev.get('type')=='block':
+            bi=ev.get('index')
+            if not isinstance(bi,int):
+                bi=len(blocks)
+            while len(blocks)<=bi:
+                blocks.append(None)
+            blocks[bi]={'text':str(ev.get('block',{}).get('text','')),
+                        'score':float(ev.get('block',{}).get('score',0.0)),
+                        'box':ev.get('block',{}).get('box'),
+                        'abs_box':ev.get('block',{}).get('abs_box'),
+                        'page':ev.get('block',{}).get('page',ev.get('page',0))}
+        elif ev.get('type')=='correction':
+            bi=ev.get('index')
+            if not isinstance(bi,int):
+                continue
+            while len(blocks)<=bi:
+                blocks.append(None)
+            cur=blocks[bi] or {}
+            b=ev.get('block',{})
+            blocks[bi]={'text':str(b.get('text',cur.get('text',''))),
+                        'score':float(b.get('score',cur.get('score',0.0))),
+                        'box':b.get('box',cur.get('box')),
+                        'abs_box':b.get('abs_box',cur.get('abs_box')),
+                        'page':b.get('page',ev.get('page',cur.get('page',0)))}
+    out=[b for b in blocks if b]
+    # Diameter pass (absolute coords) for non-stream result, best-effort.
+    try:
+        import cv2
+        img=cv2.imread(str(path))
+        from app.ocr.diameter import diameter
+        for it in out:
+            box=it.get('abs_box') or it['box']
+            if not box: continue
+            xs=[float(p[0]) for p in box]; ys=[float(p[1]) for p in box]
+            bb=[min(xs),min(ys),max(xs),max(ys)]
+            cell={'text':it['text'],'bbox':bb,'blocks':[{'text':it['text'],'bbox':bb}]}
+            new=diameter(cell,img)
+            if new and new!=it['text']:
+                it['text']=new
+    except Exception:
+        pass
+    return out
 
 def _detect_pages(boxes, width, height):
     """Template/layout analyzer: find vertical sheet boundaries in a photo."""
@@ -107,8 +225,16 @@ def _detect_pages(boxes, width, height):
         return whole
     return [(0.0,split),(split,float(width))]
 
-def recognize_stream(path: Path, save_crops=False, crop_dir=None):
+def recognize_stream(path: Path, save_crops=False, crop_dir=None, processing_id=None):
+    if not processing_id:
+        import uuid
+        processing_id = uuid.uuid4().hex
     from rapidocr.main import map_boxes_to_original
+    try:
+        import cv2
+        _diam_img = cv2.imread(str(path))
+    except Exception:
+        _diam_img = None
     with _lock:
         engine=_get_engine()
         ori_img=engine.load_img(str(path))
@@ -136,6 +262,7 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None):
             local_boxes.append([[float(p[0])-off,float(p[1])] for p in b])
         total=len(boxes)
         yield {'type':'start','total':total,'width':int(ori_w),'height':int(ori_h),
+               'processing_id':processing_id,
                'pages':[{'index':i,'width':int(z-a),'height':int(ori_h)} for i,(a,z) in enumerate(pages)]}
         page_lines=[]
         for pi in range(len(pages)):
@@ -187,6 +314,18 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None):
                     pos+=1
                     txt=str(txts[j]) if j<len(txts) else ''
                     score=float(scores[j]) if j<len(scores) else 0.0
+                    try:
+                        import cv2
+                        from app.ocr.diameter import diameter
+                        _box=boxes[idx]
+                        _xs=[float(p[0]) for p in _box]; _ys=[float(p[1]) for p in _box]
+                        _bb=[min(_xs),min(_ys),max(_xs),max(_ys)]
+                        _cell={'text':txt,'bbox':_bb,'blocks':[{'text':txt,'bbox':_bb}]}
+                        _new=diameter(_cell,_diam_img)
+                        if _new and _new!=txt:
+                            txt=_new
+                    except Exception:
+                        pass
                     scores_by_idx[idx]=score; pos_by_idx[idx]=pos-1; text_by_idx[idx]=txt
                     crop_name=None
                     if save_crops and crop_dir is not None:
@@ -209,7 +348,7 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None):
                         except Exception:
                             crop_name=None
                     yield {'type':'block','index':pos-1,'total':total,'page':pi,
-                           'block':{'text':txt,'score':score,'box':local_boxes[idx],'page':pi,'crop':crop_name}}
+                           'block':{'text':txt,'score':score,'box':local_boxes[idx],'abs_box':boxes[idx],'page':pi,'crop':crop_name}}
         header_y={}
         for idx,txt in text_by_idx.items():
             if txt.strip().lower()=='товар':
@@ -247,8 +386,10 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None):
                 for start in range(0,len(refine),step):
                     batch=refine[start:start+step]
                     batch_crops=[]
+                    batch_crops1=[]
                     for i in batch:
                         c=crops[i]
+                        batch_crops1.append(c)
                         try:
                             import cv2
                             c=cv2.resize(c,(c.shape[1]*4,c.shape[0]*4),interpolation=cv2.INTER_CUBIC)
@@ -256,24 +397,64 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None):
                             pass
                         batch_crops.append(c)
                     txts=[]; scores=[]
+                    txts1=[]
                     try:
                         rec_res=base.recognize_txt(batch_crops)
                         if rec_res.txts is not None: txts=list(rec_res.txts)
                         if rec_res.scores is not None: scores=list(rec_res.scores)
                     except Exception:
                         pass
+                    try:
+                        rec_res1=base.recognize_txt(batch_crops1)
+                        if rec_res1.txts is not None: txts1=list(rec_res1.txts)
+                    except Exception:
+                        pass
                     for j,idx in enumerate(batch):
                         if j>=len(txts): continue
-                        txt=str(txts[j])
-                        if not txt.strip(): continue
+                        base_txt=str(txts[j])
+                        if j < len(txts1) and txts1[j]:
+                            m4=_merge_spaces((text_by_idx.get(idx) or ''), base_txt)
+                            m1=_merge_spaces((text_by_idx.get(idx) or ''), str(txts1[j]))
+                            if m1 is not None and (m4 is None or m1.count(' ') > (m4 or '').count(' ')):
+                                base_txt = str(txts1[j])
+                        if not base_txt.strip(): continue
+                        orig_txt0=(text_by_idx.get(idx) or '')
+                        merged=_merge_spaces(orig_txt0, base_txt)
+                        txt = merged if merged is not None else base_txt
+                        # Image-based word splitting by vertical gaps.
+                        try:
+                            img_parts = _image_split_crops(crops[idx])
+                            if len(img_parts) > 1:
+                                rec = base.recognize_txt(img_parts)
+                                if rec.txts:
+                                    img_txt = ' '.join(str(t) for t in rec.txts)
+                                    img_merged = _merge_spaces(orig_txt0, img_txt)
+                                    if img_merged is not None and img_merged.count(' ') > orig_txt0.count(' '):
+                                        txt = img_merged
+                        except Exception:
+                            pass
                         pidx=pos_by_idx.get(idx)
                         if pidx is None: continue
                         score=float(scores[j]) if j<len(scores) else 0.0
                         refined_tiny[idx]=(txt,score)
-                        # Only apply correction if it is better than the original
+                        orig_txt=(text_by_idx.get(idx) or '')
                         orig_score=float(scores_by_idx.get(idx,0.0))
-                        if score < orig_score + 0.05 and orig_score >= 0.85:
-                            continue
+                        # Accept space-only fixes (same chars, different spacing) when the new text adds spaces inside words.
+                        orig_compact=''.join(orig_txt.split())
+                        new_compact=''.join(txt.split())
+                        space_only = (orig_compact == new_compact and txt != orig_txt)
+                        if space_only:
+                            # Keep spaces in text-like blocks; ignore number formatting changes.
+                            orig_has_letters=any(ch.isalpha() for ch in orig_txt)
+                            new_has_more_spaces=txt.count(' ') > orig_txt.count(' ')
+                            if not (orig_has_letters and new_has_more_spaces):
+                                continue
+                        else:
+                            # Only apply correction if it is better than the original
+                            if score < orig_score + 0.05 and orig_score >= 0.85:
+                                continue
+                        text_by_idx[idx]=txt
+                        scores_by_idx[idx]=score
                         yield {'type':'correction','index':pidx,'page':page_of[idx],
                                'block':{'text':txt,'score':score,'box':local_boxes[idx],'page':page_of[idx],'crop':f'crop_{idx}.jpg' if save_crops else None}}
         # Numeric values: re-recognize several ways and vote, to fix digit misreads
@@ -345,27 +526,51 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None):
                 bscore=groups[best]['max']
                 yield {'type':'correction','index':pidx,'page':page_of[idx],
                        'block':{'text':best,'score':bscore,'box':local_boxes[idx],'page':page_of[idx],'crop':f'crop_{idx}.jpg' if save_crops else None}}
-        yield {'type':'done','total':total}
+        yield {'type':'done','total':total,'processing_id':processing_id}
 
 def _allowed():
     return {p.name for p in INPUT.iterdir() if p.suffix.lower() in {'.jpeg','.jpg','.png'}}
 
 @router.post('/recognize/{name}')
 def recognize_image(name:str):
+
     if name not in _allowed(): raise HTTPException(404,'Файл не найден')
     try:
         return recognize(INPUT/name)
     except Exception as e:
-        raise HTTPException(503,str(e))
+        case_id = None
+        try:
+            from app.cases import add_case, collect_debug_info
+            case = add_case(file=INPUT/name, reason=str(e), debug=collect_debug_info(e, stage='ocr', file=str(INPUT/name)), stage='ocr')
+            case_id = case.id
+        except Exception:
+            pass
+        detail = str(e)
+        if case_id:
+            detail = f"{detail} (кейс {case_id})"
+        raise HTTPException(503, detail)
 
 @router.post('/recognize-stream/{name}')
 def recognize_image_stream(name:str):
+
     if name not in _allowed(): raise HTTPException(404,'Файл не найден')
     path=INPUT/name
+    import uuid
+    processing_id = uuid.uuid4().hex
     def gen():
         try:
-            for ev in recognize_stream(path):
+            for ev in recognize_stream(path, processing_id=processing_id):
                 yield (json.dumps(ev,ensure_ascii=False)+'\n').encode('utf-8')
         except Exception as e:
-            yield (json.dumps({'type':'error','detail':str(e)},ensure_ascii=False)+'\n').encode('utf-8')
+            case_id = processing_id
+            try:
+                from app.cases import add_case, collect_debug_info
+                case = add_case(file=path, reason=str(e), debug=collect_debug_info(e, stage='ocr', file=str(path)), stage='ocr', case_id=processing_id)
+                case_id = case.id
+            except Exception:
+                pass
+            detail = str(e)
+            if case_id:
+                detail = f"{detail} (кейс {case_id})"
+            yield (json.dumps({'type':'error','detail':detail,'processing_id':processing_id},ensure_ascii=False)+'\n').encode('utf-8')
     return StreamingResponse(gen(), media_type='application/x-ndjson', headers={'Cache-Control':'no-cache','X-Accel-Buffering':'no'})

@@ -8,7 +8,12 @@ logs/
 data/output/*.sqlite3
 data/input/*
 !data/input/.gitkeep
+data/archive/*
+!data/archive/.gitkeep
 *.log
 revpage.html
 revpage_new.html
 .pytest_cache/
+
+data/training/*
+!data/training/.gitkeep
