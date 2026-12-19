@@ -263,6 +263,14 @@ def recognize_stream(path: Path, save_crops=False, crop_dir=None, processing_id=
         mapped=map_boxes_to_original(det_res.boxes, op_record, ori_h, ori_w)
         boxes=mapped.tolist() if hasattr(mapped,'tolist') else mapped
         pages=_detect_pages(boxes, float(ori_w), float(ori_h))
+        if len(pages)>1 and _diam_img is not None:
+            # A horizontal table rule crossing the supposed split means one sheet.
+            import numpy as np
+            gray = cv2.cvtColor(_diam_img,cv2.COLOR_BGR2GRAY)
+            kernel = np.ones((1,int(ori_w*.70)),np.uint8)
+            rules = cv2.morphologyEx((gray<190).astype('uint8'),cv2.MORPH_OPEN,kernel,borderValue=0)
+            if rules.any(axis=1).sum()>=3:
+                pages=[(0.,float(ori_w))]
         page_of=[]
         local_boxes=[]
         for b in boxes:

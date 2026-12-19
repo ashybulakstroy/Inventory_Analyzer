@@ -36,7 +36,7 @@ def name_cells(image, header, with_box=False):
         return
     height = np.median(heights)
     pairs = [(int(a), int(b)) for a,b in zip(lines,lines[1:])
-             if .75 * height <= b-a <= 1.25 * height]
+             if .75 * height <= b-a <= 1.85 * height]
     if len(pairs) < 3:
         return
     strip = gray[pairs[0][0]:pairs[-1][1]]
@@ -53,9 +53,15 @@ def name_cells(image, header, with_box=False):
         if len(ink) < 4:
             continue
         cell = cell[:,max(0,ink[0]-2):ink[-1]+3]
+        if b-a > 1.35 * height:
+            # Read wrapped names as one line, keeping both printed fragments.
+            h,w = cell.shape[:2]
+            mid = (h+1)//2
+            pad = np.full((mid,6,3),255,dtype=np.uint8)
+            cell = np.hstack((cell[:mid],pad,cell[-mid:]))
         result = (a, b, cv2.resize(cell, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC))
         left_edge = x + max(0, int(ink[0])-2)
-        bounds = [left_edge, a+1, left_edge+cell.shape[1], b]
+        bounds = [left_edge, a+1, min(end,left_edge+cell.shape[1]), b]
         codes = []
         edges = [end]
         for line in right:

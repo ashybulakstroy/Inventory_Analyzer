@@ -86,6 +86,10 @@ def collect(report):
     db = sqlite3.connect((ROOT/'data/output/inventory.sqlite3').as_uri()+'?mode=ro',uri=True)
     try:
         revisions = dict(db.execute('SELECT digest,rows FROM revisions'))
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='revision_files'").fetchone():
+            for digest,first,last,rows in db.execute('''SELECT f.digest,f.row_start,f.row_end,r.rows
+                    FROM revision_files f JOIN revisions r ON f.revision_id=r.id WHERE f.role!='single' '''):
+                revisions[digest] = json.dumps(json.loads(rows)[first-1:last])
     finally:
         db.close()
     records = []

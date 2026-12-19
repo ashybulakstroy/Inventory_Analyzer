@@ -5,6 +5,12 @@ ROOT=Path(__file__).resolve().parents[2]; OUT=ROOT/'data/output'; OUT.mkdir(pare
 
 def ensure_schema(c):
     c.execute('CREATE TABLE IF NOT EXISTS revisions(id INTEGER PRIMARY KEY, source TEXT UNIQUE, digest TEXT UNIQUE, number TEXT, date TEXT, warehouse TEXT, group_name TEXT, rows TEXT)')
+    c.execute('''CREATE TABLE IF NOT EXISTS revision_files(
+        digest TEXT PRIMARY KEY, pixel TEXT UNIQUE, source TEXT NOT NULL,
+        revision_id INTEGER NOT NULL REFERENCES revisions(id),
+        role TEXT NOT NULL, row_start INTEGER, row_end INTEGER)''')
+    c.execute('''CREATE TABLE IF NOT EXISTS part_scans(
+        pixel TEXT PRIMARY KEY, details TEXT NOT NULL)''')
     c.execute('''CREATE TABLE IF NOT EXISTS products(
         id INTEGER PRIMARY KEY,
         name TEXT NOT NULL,
