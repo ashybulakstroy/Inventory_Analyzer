@@ -1302,7 +1302,9 @@ function updateDashSpark(revs){
 
   const baseVals=arr.length?(arr.length===1?[arr[0],arr[0]]:arr):[0,0];
 
-  const vals=[]; for(let c=0;c<10;c++) vals.push(...baseVals);
+  const periods=10,vals=[];
+  for(let c=0;c<periods;c++) vals.push(...baseVals);
+  vals.push(baseVals[0]); // Complete the last cycle before wrapping to the left.
 
   const W=800,H=36,pad=4;
 
@@ -1320,76 +1322,42 @@ function updateDashSpark(revs){
 
   const cp=svgNode('clipPath',{id:'sparkNegClip'}); cp.append(svgNode('rect',{x:0,y:zeroY,width:W,height:H-zeroY})); defs.append(cp); svg.append(defs);
 
-  const trail=svgNode('path',{d,fill:'none',stroke:'#1f9d6e','stroke-width':2.6,'stroke-linecap':'round',opacity:'0.95'});
-
-  svg.append(trail);
-
-  const redTrail=svgNode('path',{d,fill:'none',stroke:'#d64545','stroke-width':2.6,'stroke-linecap':'round',opacity:'0.95','clip-path':'url(#sparkNegClip)'});
-
-  svg.append(redTrail);
+  const span=W-2*pad;
+  // Repeat across the full viewport so the fading end wraps at the left edge.
+  const fade=svgNode('linearGradient',{id:'sparkFade',gradientUnits:'userSpaceOnUse',
+    x1:0,x2:span,y1:0,y2:0,spreadMethod:'repeat',gradientTransform:'translate('+pad+' 0)'});
+  for(const [offset,opacity] of [[0,0],[1-1/periods,0],[1,1]]){
+    fade.append(svgNode('stop',{offset,'stop-color':'white','stop-opacity':opacity}));
+  }
+  const mask=svgNode('mask',{id:'sparkMask',maskUnits:'userSpaceOnUse',x:pad,y:0,width:span,height:H});
+  mask.append(svgNode('rect',{x:pad,y:0,width:span,height:H,fill:'url(#sparkFade)'}));
+  defs.append(fade,mask);
+  const lines=svgNode('g',{mask:'url(#sparkMask)'});
+  const trail=svgNode('path',{d,fill:'none',stroke:'#1f9d6e','stroke-width':2.6});
+  const redTrail=svgNode('path',{d,fill:'none',stroke:'#d64545','stroke-width':2.6,'clip-path':'url(#sparkNegClip)'});
+  lines.append(trail,redTrail);
+  svg.append(lines);
 
   const dot=svgNode('circle',{cx:pts[0].x,cy:pts[0].y,r:3.2,stroke:'#fff','stroke-width':1});
 
   svg.append(dot);
 
-  const meas=svgNode('path',{d,fill:'none',stroke:'none'});
-
-  svg.append(meas);
-
-  const totalLen=meas.getTotalLength();
-
-  const maxTail=Math.max(24,totalLen*0.18);
-
-  window.__dashSpark={pts,vals,dot,trail,redTrail,totalLen,maxTail,last:performance.now(),progress:0};
-
-  if(window.__dashSparkAnim) cancelAnimationFrame(window.__dashSparkAnim);
-
+  if(window.__dashSparkAnim)cancelAnimationFrame(window.__dashSparkAnim);
+  const length=trail.getTotalLength();
+  // Use the first animation frame as the clock origin. Its timestamp can
+  // precede performance.now() during the initial layout.
+  let start;
   function step(now){
-
-    const st=window.__dashSpark; if(!st) return;
-
-    const dt=now-st.last; st.last=now;
-
-    st.progress += dt/8800;
-
-    if(st.progress>=1) st.progress=0;
-
-    const pos=st.progress*st.totalLen;
-
-    const pt=meas.getPointAtLength(pos);
-
-    const idx=Math.min(Math.floor(st.progress*(st.pts.length-1)),st.pts.length-1);
-
-    const v=st.pts[idx].v;
-
-    const color='#1f9d6e';
-
-    st.dot.setAttribute('cx',pt.x); st.dot.setAttribute('cy',pt.y);
-
-    st.dot.setAttribute('fill',color);
-
-    const tail=pos;
-
-    const fade=1;
-
-    st.dot.setAttribute('opacity',fade);
-
-    st.trail.setAttribute('opacity',0.95*fade);
-
-    st.redTrail.setAttribute('opacity',0.95*fade);
-
-    st.trail.setAttribute('stroke-dasharray',tail+' '+(st.totalLen-tail));
-
-    st.redTrail.setAttribute('stroke-dasharray',tail+' '+(st.totalLen-tail));
-
-    st.trail.setAttribute('stroke-dashoffset',-pos);
-
-    st.redTrail.setAttribute('stroke-dashoffset',-pos);
-
+    if(!svg.isConnected || !svg.contains(dot))return;
+    start??=now;
+    const pos=((now-start)%8800)/8800*length;
+    const point=trail.getPointAtLength(pos);
+    dot.setAttribute('cx',point.x);
+    dot.setAttribute('cy',point.y);
+    dot.setAttribute('fill',point.y>zeroY?'#d64545':'#1f9d6e');
+    fade.setAttribute('gradientTransform','translate('+point.x+' 0)');
     window.__dashSparkAnim=requestAnimationFrame(step);
-
   }
-
   window.__dashSparkAnim=requestAnimationFrame(step);
 
 }
