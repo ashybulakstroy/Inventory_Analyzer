@@ -228,13 +228,17 @@
 
 <section data-page="/analytics" class="analytics-section collapsible"><div class="collapsible-header" data-target="extrasContent"><span class="collapsible-title">Аналитика: излишки</span><span class="collapsible-icon closed">▼</span></div><div class="collapsible-content" id="extrasContent"><div id="extrasAnalytics"></div></div></section>
 
-<section data-page="/import"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+<section data-page="/import"><div id="importEditor"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
 <h2>Импорт и проверка документа</h2>
 <span id="queueCount" role="status" style="padding:7px 12px;border-radius:8px;background:#e4f3ef;color:#15594e;font-weight:600">Загрузка очереди…</span>
 </div>
 
 <div style="margin:6px 0"><select id="source"></select><button id="show" type="button" title="Увеличить изображение">🔍</button><button id="ocr" type="button">Распознать и заполнить</button> <span class="muted">или вставьте изображение из буфера (Ctrl+V)</span> <progress id="prog" max="100" style="display:none;width:220px;vertical-align:middle"></progress></div>
 
+<details><summary style="cursor:pointer;color:#175d87">Настройки импорта</summary>
+<label><input type="checkbox" id="autoNext" autocomplete="off">После сохранения показывать следующий файл из очереди</label>
+</details>
+<div id="documentFields" hidden>
 <div><img id="preview" alt=""></div>
 
 <div style="margin:8px 0">
@@ -243,7 +247,7 @@
 
 </div>
 
-<p class="muted">Распознавание сразу заполняет таблицу (без промежуточного буфера). Проверьте/исправьте значения и нажмите «Подтвердить и сохранить». Пустые строки игнорируются.</p>
+<p class="muted">Проверьте распознанные значения. Для целой ведомости нажмите «Подтвердить и сохранить». Для фрагмента нажмите «Сохранить часть и найти остальные». Когда все части найдены и итоги совпадают, ревизия сохраняется автоматически.</p>
 
 <div style="overflow:auto"><table id="editTable"><thead><tr><th>№</th><th>Название</th><th>Артикул</th><th>Штрихкод</th><th>Факт</th><th>Учёт</th><th>Расх.</th><th>Цена</th><th></th></tr></thead><tbody id="editRows"></tbody></table></div>
 
@@ -251,11 +255,14 @@
 
 <div style="margin-top:8px"><button id="addRow" type="button">+ Строка</button> <button id="save" type="button" disabled>Подтвердить и сохранить</button> <span id="saveHint" class="muted"></span></div>
 
-<p id="status" class="muted"></p><p id="caseLine" class="muted" style="font-weight:bold"></p>
+</div>
+</div>
+<p id="status" role="status" class="muted"></p><p id="caseLine" class="muted" style="font-weight:bold"></p>
 
 <div id="partProgress" hidden style="padding:14px;background:#eef7f6;border-radius:10px;line-height:1.6"></div><details id="receipt" hidden style="margin-top:14px;border-top:1px solid #dce5ee;padding-top:12px">
 <summary style="cursor:pointer;color:#175d87;font-weight:600">Импортированные данные (подтверждено)</summary>
-<div id="importResult" style="overflow:auto"></div></details></section>
+<div id="importResult" style="overflow:auto"></div></details>
+</section>
 
 <section data-page="/analytics" class="analytics-section collapsible"><div class="collapsible-header" data-target="verifyContent"><span class="collapsible-title">Верификация товаров</span><span class="collapsible-icon closed">▼</span></div><div class="collapsible-content" id="verifyContent"><p class="muted">Поиск товара в ревизиях по названию, артикулу или штрихкоду. Показывает, расходятся ли реквизиты у одного товара, и проверяет конфликты в справочнике.</p>
 
@@ -345,6 +352,8 @@ function readRows(){return [...document.querySelectorAll('#editRows tr')].map(tr
 let ocrRunning=false, savingImport=false, readySource='', partStructure=null, currentProcessingId='';
 const isFragment=()=>partStructure && !(partStructure.header && partStructure.totals);
 function resetImport(){
+  $('importResult').replaceChildren();
+  $('receipt').hidden=true;
   headerBindings?.abort();
   readySource='';
   $('caseLine').replaceChildren();
@@ -396,7 +405,7 @@ function updateSaveState(totals){
   if(!ocrRunning && isFragment()){
     saveBtn.disabled=!readRows().length;
     const hint=partStructure.header?'Начало без итогов':partStructure.totals?'Конец без шапки':'Промежуточная часть';
-    $('saveHint').textContent=hint+'. Ревизия появится только после проверки всех частей.';
+    $('saveHint').textContent=hint+'. Если найдутся все части и сойдутся итоги, ревизия сохранится автоматически.';
     saveBtn.title=hint;
     return;
   }
@@ -455,6 +464,15 @@ function parseHeaderFields(items){
   const desc=below.filter(i=>i.x<edge*0.2).sort((a,b)=>a.cy-b.cy||a.x-b.x)[0];
   if(desc) fields.group=line(desc,edge*0.48);
   return fields;
+}
+
+function footerText(value){
+  const text=String(value||'').trim();
+  // OCR can insert spaces inside a printed footer label.
+  const compact=text.replace(/\s/g,'');
+  if(/^администрация[:.]?$/i.test(compact)) return 'Администрация';
+  const total=compact.match(/^всего(избыток|излишки|недостача)(?=[:\d-]|$)/i);
+  return total ? 'Всего '+total[1]+compact.slice(total[0].length) : text;
 }
 
 function parseOcrToRows(blocks){
@@ -650,7 +668,7 @@ function parseOcrToRows(blocks){
 
     const text=l.items.map(i=>i.text).join(' ').trim();
 
-    if(!text || stop.test(text) || stopStamp.test(text.trim())) continue;
+    if(!text || stop.test(footerText(text)) || stopStamp.test(text.trim())) continue;
 
     if(/^(товар|наименование|артикул|штрих|факт|бух|учет|учёт|расх|разн|цена|ед\.|кол|личии|на складе|в на-)/i.test(text) && l.items.length<=6) continue;
 
@@ -1019,7 +1037,7 @@ function analyzeLayout(blocks){
 
 function parseDocument(blocks, allowIncomplete=false){
 
-  const layout=analyzeLayout(blocks);
+  const layout=analyzeLayout(blocks.map(b=>b && ({...b,text:footerText(b.text)})));
 
   const rows=[]; const meta={};
 
@@ -2047,12 +2065,31 @@ async function loadWarehouses(){
 }
 loadWarehouses().catch(err=>console.warn('Справочник складов недоступен',err));
 
+const autoNext=$('autoNext');
+if(autoNext){
+  try{autoNext.checked=localStorage.getItem('import.autoNext')==='1';}catch{}
+  autoNext.onchange=()=>{
+    try{localStorage.setItem('import.autoNext',autoNext.checked?'1':'0');}catch{}
+  };
+}
+
+let waitingCount=0;
 function showQueue(){
   const src=$('source'), preview=$('preview');
-  const waiting=[...src.options].filter(o=>o.dataset.folder==='partial').length;
-  const count=src.options.length-waiting;
-  $('queueCount').textContent=(count?'В очереди: '+count:'Очередь пуста')+
-    (waiting?' · Ожидают сборки: '+waiting:'');
+  const count=[...src.options].filter(o=>o.value).length;
+  const summary=$('queueCount');
+  summary.textContent=count?'В очереди: '+count:'Очередь пуста';
+  if(waitingCount){
+    const link=document.createElement('a');
+    link.href='/static/waiting.html';
+    link.target='_blank';
+    link.rel='noopener';
+    link.style.color='inherit';
+    link.textContent='Ожидают сборки: '+waitingCount;
+    link.title='Просмотреть документы в новой вкладке';
+    summary.append(' · ',link);
+  }
+  $('documentFields').hidden=!src.value;
   $('show').disabled=!src.value;
   $('ocr').disabled=!src.value||ocrRunning||savingImport;
   if(src.value)preview.src='/api/web/image/'+encodeURIComponent(src.value);
@@ -2060,31 +2097,27 @@ function showQueue(){
   updateSaveState();
 }
 
-async function refreshQueue(preferred=[]){
+async function refreshQueue(preferred=null){
   const src=$('source');
   const [images,waiting]=await Promise.all([api('/api/web/images'),api('/api/web/parts/waiting')]);
-  src.replaceChildren(...images.map(n=>new Option(n,n)));
-  const next=preferred.find(name=>images.includes(name));
-  if(next)src.value=next;
-  for(const item of waiting){
-    const opt=new Option('Ожидает · '+(item.bounds?item.bounds.join('–')+' · ':'')+item.label,item.source);
-    opt.dataset.folder='partial';src.add(opt);
-  }
+  src.replaceChildren(new Option('Выберите документ…',''),...images.map(n=>new Option(n,n)));
+  waitingCount=waiting.length;
+  src.value=preferred && autoNext.checked ? (preferred.find(name=>images.includes(name)) || images[0] || '') : '';
   src.onchange=()=>{resetImport();$('status').textContent='';showQueue()};
   showQueue();
 }
 
 async function advanceQueue(){
   const src=$('source');
-  const following=[...src.options].slice(src.selectedIndex+1)
-    .filter(o=>o.dataset.folder!=='partial').map(o=>o.value);
+  const following=[...src.options].slice(src.selectedIndex+1).map(o=>o.value);
   src.replaceChildren();
   showQueue();
+  $('importEditor').scrollIntoView({block:'start'});
   try{
     await refreshQueue(following);
   }catch(e){
     $('queueCount').textContent='Очередь недоступна';
-    $('status').textContent+=' Не удалось обновить очередь. Обновите страницу.';
+    $('status').append(' Не удалось обновить очередь. Обновите страницу.');
   }
 }
 
@@ -2427,13 +2460,16 @@ function combineNames(rows,cells){
     if(!cell || !cell.text) continue;
     if(!row.name && cell.score>=0.8 && /[а-яa-z]/i.test(cell.text)){
       row.name=cell.text.trim().replace(/[. ]+$/,'');
-      row.name_check={original:'',bounds:cell.bounds,candidate:row.name,raw:cell.raw,score:cell.score,review:true};
+      row.name_check={original:'',bounds:cell.bounds,candidate:row.name,raw:cell.raw,score:cell.score,
+                      line_reading:!!cell.line_reading,review:true};
       continue;
     }
     if(!row.name)continue;
     const original=row.name, next=cell.text.trim();
     const audit=row.name_check={original, bounds:cell.bounds, candidate:next, raw:cell.raw, score:cell.score};
     audit.diameter_confirmed=!!cell.diameter_confirmed;
+    audit.line_reading=!!cell.line_reading;
+    if(cell.line_reading && (dimensions(cell.raw)!==dimensions(next) || cell.score<.9 || /\s\d{3,4}\)$/.test(next))) audit.review=true;
     if(original===next) continue;
     // Match confirmed marks in reading order. Keep the first reading's digits.
     const marks=[...next.matchAll(/Ø\s*(\d{2,3})(?!\d)/g)];
@@ -2470,6 +2506,12 @@ function combineNames(rows,cells){
     }
     if(original.includes('Ø') && !next.includes('Ø') &&
        original.replace(/Ø/g,'8').replace(/\s/g,'')===next.replace(/\s/g,'')) continue;
+    if(cell.line_reading && cell.score>=.85 && !cell.diameter_confirmed &&
+       !/[Øø⌀]/.test(original+next) && next.length>=original.length*.75 && /[а-яa-z]{3}/i.test(next)){
+      row.name=next;
+      audit.review=!!audit.review || dimensions(original)!==dimensions(next);
+      continue;
+    }
     if(dimensions(original)!==dimensions(next)){
       audit.review=true;
       continue;
@@ -2566,7 +2608,7 @@ let headerBindings;
 function bindHeaderCrops(blocks){
   headerBindings?.abort();
   headerBindings=new AbortController();
-  const items=blocks.filter(b=>b?.abs_box?.length).map(b=>({...boxOf(b.abs_box),text:b.text,page:b.page}));
+  const items=blocks.filter(b=>b?.abs_box?.length).map(b=>({...boxOf(b.abs_box),text:footerText(b.text),page:b.page}));
   const title=items.find(i=>/ведомост.*№/i.test(i.text));
   const bind=(key,b)=>{
     if(b)bindCrop($(key),key,()=>[b.x-2,b.y-2,b.x2+2,b.y2+2],null,headerBindings.signal);
@@ -2637,6 +2679,32 @@ if(page==='/import'){
   document.addEventListener('keydown',e=>{if(e.key==='Escape')hideNameCrop()});
 }
 
+function showNameDifferences(note,current,alternative){
+  const a=current.match(/\S+/g)||[], b=alternative.match(/\S+/g)||[];
+  // Align unchanged words even when OCR skipped a word in the middle.
+  const lengths=Array.from({length:a.length+1},()=>new Uint32Array(b.length+1));
+  for(let i=a.length-1;i>=0;i--)
+    for(let j=b.length-1;j>=0;j--)
+      lengths[i][j]=a[i]===b[j] ? 1+lengths[i+1][j+1] : Math.max(lengths[i+1][j],lengths[i][j+1]);
+  const same=new Set();
+  for(let i=0,j=0;i<a.length && j<b.length;){
+    if(a[i]===b[j]){same.add(j++);i++;}
+    else if(lengths[i+1][j]>=lengths[i][j+1]) i++;
+    else j++;
+  }
+  let index=0;
+  for(const part of alternative.match(/\s+|\S+/g)||[]){
+    if(/^\s/.test(part) || same.has(index++)) note.append(part);
+    else{
+      const word=document.createElement('span');
+      word.style.color='#b42318';
+      word.style.textDecoration='underline';
+      word.textContent=part;
+      note.append(word);
+    }
+  }
+}
+
 function markName(tr,check){
   if(!check) return;
   tr.nameCheck=check;
@@ -2645,16 +2713,20 @@ function markName(tr,check){
   input.title=(check.original?'Первый проход: '+check.original+'\n':'')+'По ячейке: '+check.candidate;
   input.style.backgroundColor=check.review?'#ffe0b2':'#d4f5df';
   input.style.color='#19251e';
-  if(check.review){
+  const alternative=input.value===check.candidate ? check.original : check.candidate;
+  if(check.review && alternative && alternative!==input.value){
     const note=document.createElement('button');
     note.type='button';
-    note.textContent='Подставить вариант: '+check.candidate;
-    note.title='Проверьте размер по оригиналу перед заменой';
+    showNameDifferences(note,input.value,alternative);
+    note.title='Нажмите, чтобы подставить этот вариант';
+    note.setAttribute('aria-label','Заменить название на '+alternative);
     note.onclick=()=>{
-      input.value=check.candidate;
+      input.value=alternative;
       input.dispatchEvent(new Event('input',{bubbles:true}));
     };
-    note.style.display='block';
+    Object.assign(note.style,{display:'block',width:input.style.width,boxSizing:'border-box',
+      margin:'4px 0 0',textAlign:'left',background:'#fff',color:'#19251e',
+      whiteSpace:'pre-wrap',overflowWrap:'anywhere'});
     input.after(note);
     input.addEventListener('input',()=>note.remove(),{once:true});
   }
@@ -2679,7 +2751,7 @@ async function retryDisputes(src,rows,results){
   const typical=lengths.length>=5?lengths[Math.floor(lengths.length/2)]:0;
   rows.forEach((row,i)=>{
     const disputed=results[i]?.status==='review';
-    if(row.name_check?.bounds && (row.name_check.review || disputed))
+    if(row.name_check?.bounds && !row.name_check.line_reading && (row.name_check.review || disputed))
       tasks.push({i,field:'name',box:row.name_check.bounds});
     for(const field of ['sku','barcode']){
       const suspect=field==='sku' ? /^\d+$/.test(row.sku) && row.sku.length<typical :
@@ -3032,7 +3104,17 @@ if(page==='/import'){
       const dataUrl=await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=()=>rej(new Error('Не удалось прочитать изображение')); fr.readAsDataURL(file); });
       const r=await api('/api/web/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:dataUrl})});
       const src=r.source;
-      const sel=$('source'); if(sel){ if(![...sel.options].some(o=>o.value===src)) sel.add(new Option(src,src)); sel.value=src; sel.selectedOptions[0].dataset.folder=r.folder||'input'; }
+      if(r.folder==='partial'){
+        const link=el('a','Ожидают сборки');
+        link.href='/static/waiting.html';
+        link.target='_blank';
+        link.rel='noopener';
+        st.replaceChildren('Эта часть уже сохранена. Посмотреть в разделе «',link,'».');
+        return;
+      }
+      const sel=$('source');
+      if(![...sel.options].some(o=>o.value===src)) sel.add(new Option(src,src));
+      sel.value=src;
       resetImport();showQueue();
       const b=$('ocr'); if(b) b.click();
     }catch(err){ if(st) st.textContent='Ошибка вставки изображения: '+err.message; }
@@ -3057,13 +3139,6 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
 
 
-    if($('source').selectedOptions[0]?.dataset.folder==='partial'){
-      const doc=await api('/api/web/parts/waiting/'+encodeURIComponent(src));
-      readySource=src;partStructure=doc.structure;showPartProgress(doc.progress);
-      applyOcrMeta(doc);doc.rows.forEach(addRow);calcTotals();
-      $('status').textContent='Часть загружена. Можно исправить строки и повторить поиск.';
-      return;
-    }
     const blocks=[]; let nameCells=[],digits=null; let scheduled=false; let finished=false; let refining=false; let lastRows=0; currentProcessingId='';
 
     const roleNames={single:'одностраничный',start:'начало',continuation:'продолжение',final:'итоги',other:'часть'};
@@ -3168,6 +3243,16 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
 function renderResult(d){const box=$('importResult'); if(!box) return; box.replaceChildren(); $('receipt').hidden=false; $('receipt').open=false; $('receipt').querySelector('summary').textContent='Импортированные данные (подтверждено) · №'+d.number+' · позиций '+d.rows.length; const meta=el('p','Файл: '+(d.source||'')+' · Ведомость №'+(d.number||'')+' · Дата: '+(d.date||'')+' · Склад: '+(d.warehouse||'')+' · Описание ведомости: '+(d.group||'')); meta.className='muted'; box.append(meta); const img=document.createElement('img'); img.src='/api/web/image/'+encodeURIComponent(d.source||''); img.style.maxHeight='260px'; img.style.display='block'; img.style.marginBottom='10px'; box.append(img); const sum=d.summary||{}; const c=el('div',''); c.className='cards'; for(const [k,v] of Object.entries({Недостача:formatPrice(sum.shortage||0)+' ₸',Излишки:formatPrice(sum.extra||0)+' ₸',Позиций:sum.positions||0,Расхождений:sum.discrepancies||0})){const x=el('div',k); x.append(el('strong',String(v))); c.append(x);} box.append(c); const tbl=document.createElement('table'); tbl.innerHTML='<thead><tr><th>№</th><th>Товар</th><th>Артикул</th><th>Штрихкод</th><th>Факт</th><th>Учёт</th><th>Расх.</th><th>Цена</th><th>Сумма ₸</th></tr></thead>'; const tb=document.createElement('tbody'); for(const r of (d.rows||[])){const tr=document.createElement('tr'); for(const k of ['row_no','name','sku','barcode','actual','book','diff','price','amount']){const td=el('td', k==='price'||k==='amount'?formatPrice(r[k]):(['actual','book','diff'].includes(k)?formatQty(r[k]):(r[k]??''))); if(['diff','amount'].includes(k)) td.className=+r[k]<0?'neg':'pos'; tr.append(td);} tb.append(tr);} tbl.append(tb); box.append(tbl);}
 
+function showSaved(result){
+  const link=el('a','Открыть ревизию №'+result.number);
+  link.href='/rev?revision='+encodeURIComponent(result.id);
+  const assembled=result.sources?.length>1;
+  $('status').replaceChildren(assembled
+    ? 'Ревизия собрана из '+result.sources.length+' файлов и сохранена. '
+    : 'Ревизия сохранена. ',link);
+  renderResult(result);
+}
+
 const saveBtn=$('save');
 
 if(saveBtn) saveBtn.onclick=async()=>{
@@ -3187,7 +3272,7 @@ if(saveBtn) saveBtn.onclick=async()=>{
 
     if(isFragment()){
 
-      const source=$('source').value,folder=$('source').selectedOptions[0]?.dataset.folder||'input';
+      const source=$('source').value,folder='input';
       const payload={source,folder,structure:partStructure,rows,processing_id:currentProcessingId,
         number:$('num').value,date:$('day').value,warehouse:$('warehouse').value,group:$('group').value,
         shortage:$('shortage').value,extra:$('extra').value};
@@ -3195,12 +3280,10 @@ if(saveBtn) saveBtn.onclick=async()=>{
       const result=await api('/api/web/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       resetImport();
       if(result.partial){
-        showPartProgress(result.progress);
         $('status').textContent=(result.duplicate?'':'Часть сохранена. Ревизия не создана. ')+result.reason;
         $('receipt').hidden=true;$('importResult').replaceChildren();
       }else{
-        $('status').textContent='Ревизия №'+result.number+' собрана из '+result.sources.length+' файлов. Строк: '+result.rows.length+'. Итоги сошлись.';
-        renderResult(result);
+        showSaved(result);
       }
       await advanceQueue();
       return;
@@ -3227,10 +3310,8 @@ if(saveBtn) saveBtn.onclick=async()=>{
 
     const res=await api('/api/web/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
 
-    $('status').textContent='Импорт завершён. Итоги сошлись. Ревизия №'+res.id+' сохранена.'+(res.processing_id?' Кейс: '+res.processing_id:'');
-
     resetImport();
-    renderResult(res);
+    showSaved(res);
     await advanceQueue();
 
   }catch(e){ $('status').textContent='Ошибка импорта: '+e.message; }

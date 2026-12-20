@@ -1,5 +1,7 @@
 from pathlib import Path
 import csv
+import os
+import tempfile
 from .control import EarlyStopping, fingerprint
 import sys
 import cv2
@@ -48,6 +50,43 @@ def split_cells(rows, images):
     return training,valid,test
 
 
+def augment(x):
+    # Vary print width around the left margin, then simulate blur and contrast.
+    n=len(x)
+    theta=torch.eye(2,3).repeat(n,1,1)
+    theta[:,0,0].uniform_(.94,1.10)
+    theta[:,0,2]=theta[:,0,0]-1
+    grid=torch.nn.functional.affine_grid(theta,x.size(),align_corners=False)
+    scaled=torch.nn.functional.grid_sample(x,grid,align_corners=False)
+    shape=(n,1,1,1)
+    blurred=torch.nn.functional.avg_pool2d(scaled,3,1,1)
+    varied=torch.lerp(scaled,blurred,torch.rand(shape)*.4)
+    return (varied*torch.empty(shape).uniform_(.85,1.2)+torch.randn_like(x)*.018).clamp(0,1)
+
+
+def promotion_block(test, correct, base, active_score, validation_accuracy):
+    if base:
+        return 'Для автоматического подключения требуется обучение с нуля.'
+    if len(test)<200 or len({r['file'] for r in test})<3:
+        return 'Нужно минимум 200 контрольных ячеек из трёх разных файлов.'
+    if {r['field'] for r in test} != {'sku','barcode','actual','book','diff','price'}:
+        return 'В контроле нужны все шесть числовых полей.'
+    if correct!=len(test) or validation_accuracy<.98:
+        return 'Требуются 100% точных совпадений на контроле и минимум 98% на валидации.'
+    if active_score is not None and correct<=active_score:
+        return 'Рабочая версия не уступает новой.'
+    return ''
+
+
+def publish(model, active):
+    # Readers must see either the complete previous file or the complete new one.
+    with tempfile.TemporaryDirectory() as folder:
+        pending=Path(folder)/active.name
+        torch.save(model.state_dict(),pending)
+        load(pending)
+        os.replace(pending,active)
+
+
 def fit(data, full=False, epochs=24, report=None, tag=None, base=None):
     torch.manual_seed(25)
     torch.set_num_threads(3)
@@ -82,7 +121,7 @@ def fit(data, full=False, epochs=24, report=None, tag=None, base=None):
         total = 0.
         for idx in train[torch.randperm(len(train))].split(64):
             x = X[idx]
-            val = objective(idx,(x + torch.randn_like(x)*.018).clamp(0,1))
+            val = objective(idx,augment(x))
             opt.zero_grad()
             val.backward()
             opt.step()
@@ -108,7 +147,7 @@ def fit(data, full=False, epochs=24, report=None, tag=None, base=None):
     previous = max(baselines.values(),default=None)
     improved = previous is None or correct>previous
     tag = tag or ('full' if full else 'holdout')
-    if tag=='full' and (correct<baselines.get('best.pt',0) or correct<=baselines.get(active.name,-1)):
+    if tag=='full':
         tag='candidate'
     torch.save(model.state_dict(), MODELS/f'digits_{tag}.pt')
     if improved:
@@ -118,11 +157,17 @@ def fit(data, full=False, epochs=24, report=None, tag=None, base=None):
         RESULTS.mkdir(parents=True,exist_ok=True)
         with (RESULTS/test_file).open('w',newline='',encoding='utf8') as out:
             writer = csv.writer(out)
-            writer.writerow(['file','row','field','label','tiny','cnn'])
+            writer.writerow(['file','row','field','label','tiny','cnn','box'])
             for i,p in zip(indices,predictions):
                 r = rows[i]
-                writer.writerow([r['file'],r['row'],r['field'],r['label'],r['tiny'],p])
+                writer.writerow([r['file'],r['row'],r['field'],r['label'],r['tiny'],p,r.get('box','')])
+    test=[rows[i] for i in indices]
+    reason=promotion_block(test,correct,base,baselines.get(active.name),
+                           control.history[control.best_epoch-1]['val_acc'])
+    if not reason:
+        publish(model,active)
     return dict(correct=correct,total=len(indices),accuracy=correct/len(indices),
+                activated=not reason,activation_reason=reason,documents=len({r['file'] for r in test}),
                 previous=previous,baselines=baselines,improved=improved,separate=True,
                 validation=len(valid),**control.stats())
 

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ожидают сборки · Inventory Analyzer</title>
+<style>
+body{margin:0;background:#f1f5f9;color:#18283b;font:16px system-ui}
+main{max-width:1100px;margin:auto;padding:16px}
+h1{font-size:24px}
+figure{margin:16px 0;padding:16px;background:white;border-radius:12px}
+figcaption{margin-bottom:12px;overflow-wrap:anywhere}
+a{color:#15594e}
+img{display:block;max-width:100%;margin:auto}
+</style>
+<main>
+<h1>Ожидают сборки</h1>
+<p id="status" role="status">Загрузка документов…</p>
+<div id="documents"></div>
+</main>
+<script>
+async function loadDocuments(){
+  const status=document.getElementById('status');
+  const list=document.getElementById('documents');
+  try{
+    const response=await fetch('/api/web/parts/waiting',{cache:'no-store'});
+    if(!response.ok) throw Error();
+    const items=await response.json();
+    status.textContent=items.length
+      ? 'Всего документов — '+items.length+'. Нажмите на фото, чтобы открыть оригинал.'
+      : 'Нет документов, ожидающих сборки.';
+    for(const item of items){
+      const card=document.createElement('figure');
+      const caption=document.createElement('figcaption');
+      caption.textContent=item.label+(item.bounds?' · Строки '+item.bounds.join('–'):'');
+      const link=document.createElement('a');
+      link.href='/api/web/image/'+encodeURIComponent(item.source);
+      link.target='_blank';
+      link.rel='noopener';
+      const photo=new Image();
+      photo.loading='lazy';
+      photo.alt='Открыть оригинал '+item.label;
+      photo.src=link.href;
+      link.append(photo);
+      card.append(caption,link);
+      list.append(card);
+    }
+  }catch{
+    status.textContent='Не удалось загрузить документы. Обновите страницу.';
+  }
+}
+loadDocuments();
+</script>
+</html>

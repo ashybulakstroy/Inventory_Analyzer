@@ -10,6 +10,46 @@ from .dataset import build_dataset
 router = APIRouter(prefix="/training", tags=["training"])
 
 
+@router.get('/digits/errors')
+def digit_errors(model: str, offset: int = 0):
+    import base64
+    import re
+    import cv2
+    from .archive import ARCHIVE, INDEX, read_index
+    from .train_digits import RESULTS
+
+    if not re.fullmatch(r'digits_[0-9]{8}_[0-9]{6}_[a-f0-9]{5}\.pt',model):
+        raise HTTPException(400,'Некорректная версия модели')
+    report=RESULTS/(model[:-3]+'.csv')
+    if not report.is_file():
+        raise HTTPException(404,'Отчёт для этой версии не найден')
+    errors=[r for r in read_index(report) if r['cnn']!=r['label']]
+    offset=max(0,offset)
+    items=errors[offset:offset+20]
+    # Older reports did not store crop coordinates.
+    def key(r):
+        return (r['file'],r['row'],r['field'],r['label'])
+    boxes={key(r):r['box'] for r in read_index(INDEX)} if any('box' not in r for r in items) else {}
+    images={}
+    for row in items:
+        name=row['file']
+        path=(ARCHIVE/name).resolve()
+        if path.parent!=ARCHIVE.resolve() or not path.is_file():
+            continue
+        if name not in images:
+            images[name]=cv2.imread(str(path),0)
+        image=images[name]
+        coords=(row.get('box') or boxes.get(key(row),'')).split()
+        if image is None or len(coords)!=4 or not all(c.isdecimal() for c in coords):
+            continue
+        x,y,r,b=map(int,coords)
+        if 0<=x<r<=image.shape[1] and 0<=y<b<=image.shape[0]:
+            ok,png=cv2.imencode('.png',image[y:b,x:r])
+            if ok:
+                row['image']='data:image/png;base64,'+base64.b64encode(png).decode()
+    return dict(total=len(errors),items=items)
+
+
 @router.get('/diameter')
 def diameter_samples(case_id: str = '', offset: int = 0, unmarked: bool = False):
     from .diameter import samples

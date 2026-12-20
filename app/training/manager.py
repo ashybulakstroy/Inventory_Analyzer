@@ -4,6 +4,7 @@ import threading
 import uuid
 from collections import Counter
 from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -150,16 +151,45 @@ def start(network,action,epochs=24,background=True,base=None):
     return dict(_job)
 
 
+def overview(history):
+    from . import diameter
+    root = ROOT/'data/training'
+    result = {}
+    for key in NETWORKS:
+        models = root/key/'models'
+        run = next((r for r in history if r.get('network')==key and r.get('total')
+                    and r.get('action')=='train' and not r.get('error')), {})
+        result[key] = dict(saved=(models/'best.pt').is_file() or any(models.glob(f'{key}_*.pt')),
+                           active=key=='digits' and (models/'digits_full.pt').is_file(),
+                           run={k:run.get(k) for k in ('correct','total','baselines','documents','separate','activated')})
+        if key=='digits' and run.get('model'):
+            report = root/key/'results'/(Path(run['model']).stem+'.csv')
+            result[key]['errors'] = dict(Counter(r['field'] for r in read_index(report)
+                                                 if r['cnn']!=r['label']))
+    state = diameter.training_status()
+    metrics = state.get('result') or {}
+    working = metrics if metrics.get('deployed') else metrics.get('previous') or {}
+    with diameter.database() as db:
+        reviewed,pending = db.execute('SELECT count(label),count(*) FILTER (WHERE label IS NULL AND score>=0) FROM samples').fetchone()
+    result['diameter'] = dict(active=diameter.MODEL.is_file(),saved=(diameter.ROOT/'candidate.pt').is_file(),
+                              real=working.get('real'),reviewed=reviewed,pending=pending,running=state['state']=='running')
+    return result
+
+
 def status():
     with _guard:
         job = dict(_job)
-        history = HISTORY.read_text(encoding='utf8').splitlines()[-12:] if HISTORY.exists() else []
+        history = HISTORY.read_text(encoding='utf8').splitlines() if HISTORY.exists() else []
         networks = [] if job['running'] else [describe(k) for k in NETWORKS]
     baseline = read_index(ROOT/'data/training/digits/results/digits_test.csv')
     experiment = dict(total=len(baseline),correct=sum(r['cnn']==r['label'] for r in baseline),
                       tiny=sum(r['tiny']==r['label'] for r in baseline),
                       documents=len({r['file'] for r in baseline}))
-    return dict(job=job,versions=versions(),networks=networks,experiment=experiment,history=[json.loads(s) for s in reversed(history)])
+    runs = [json.loads(s) for s in reversed(history)]
+    last_digits = next((r for r in runs if r.get('network')=='digits' and r.get('total') and r.get('model')),None)
+    return dict(job=job,versions=versions(),networks=networks,experiment=experiment,
+                overview=overview(runs) if networks else None,history=runs[:12],
+                older_digits=last_digits if last_digits not in runs[:12] else None)
 
 
 if __name__=='__main__':

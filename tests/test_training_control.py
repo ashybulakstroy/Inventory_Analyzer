@@ -80,3 +80,30 @@ def test_digit_comparison_and_split(tmp_path,monkeypatch):
     next_run=train_digits.fit(data,epochs=1,tag='next',base='digits_trial.pt')
     assert next_run['previous']==result['correct']
 
+
+def test_digit_promotion_guards(tmp_path):
+    from app.training.archive import FIELDS
+    from app.training.digits import build,load
+    check=train_digits.promotion_block
+    test=[dict(file=str(i//80),field=FIELDS[i%6]) for i in range(210)]
+    assert check(test,210,None,None,.98)==''
+    assert check(test[:150],150,None,None,1)
+    assert check(test,209,None,None,1)
+    assert check(test,210,None,None,.97)
+    assert check(test,210,'old.pt',None,1)
+    assert check(test,210,None,210,1)
+    assert check([dict(r,file='one') for r in test],210,None,None,1)
+    assert check([dict(r,field='sku') for r in test],210,None,None,1)
+    path=tmp_path/'active.pt'
+    model=build()
+    train_digits.publish(model,path)
+    assert all(a.equal(b) for a,b in zip(load(path).parameters(),model.parameters()))
+
+
+def test_digit_scale_independent_of_column():
+    from app.training.digits import prepare
+    crop=np.full((14,40),255,np.uint8)
+    crop[3:11,2:6]=0
+    assert np.allclose(prepare(crop),prepare(np.repeat(np.repeat(crop,2,0),2,1)))
+    assert np.array_equal(prepare(crop),prepare(np.pad(crop,((0,0),(0,12)),constant_values=255)))
+

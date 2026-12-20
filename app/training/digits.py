@@ -17,9 +17,9 @@ def prepare(gray):
     result = np.zeros((16, 112), np.float32)
     if len(xs):
         crop = ink[ys.min():ys.max()+1, xs.min():xs.max()+1]
-        # The two report scales have 5 and ~7 pixels per digit.
-        scale = 1.4 if gray.shape[1] in (52,70,39,36,41,59) else 1.
-        w = min(106, round(crop.shape[1]*scale))
+        # Measure the print, not the column width (which varies by template).
+        scale = 10.5 / max(4,crop.shape[0])
+        w = min(106, max(1,round(crop.shape[1]*scale)))
         result[2:13, 3:3+w] = cv2.resize(crop, (w,11), interpolation=cv2.INTER_LINEAR)
     return result
 
