@@ -1,4 +1,5 @@
 import importlib
+import json
 import base64
 from contextlib import closing
 
@@ -67,6 +68,25 @@ def image(folder,name,color):
     path = folder/name
     Image.new('RGB',(48,32),color).save(path)
     return path
+
+
+@pytest.mark.parametrize('assembled',[False,True])
+def test_saved_field_confidence(folders,assembled):
+    source=image(folders['input'],'page.png','white')
+    document=doc('tail' if assembled else 'single',2 if assembled else 1,2,source=source.name)
+    fields=dict(name_confidence=91.25,sku='1236',sku_confidence=100,
+                barcode='',barcode_confidence=None,
+                confidence_source=dict(name='ocr',sku='manual',barcode='unknown'))
+    document['rows'][-1].update(fields)
+    result=routes.import_revision(document)
+    if assembled:
+        assert result['partial']
+        first=image(folders['input'],'first.png','blue')
+        result=routes.import_revision(doc('head',1,1,source=first.name))
+    with closing(routes.db()) as conn:
+        data=conn.execute('SELECT rows FROM revisions WHERE id=?',(result['id'],)).fetchone()
+    row=json.loads(data[0])[-1]
+    assert {key:row[key] for key in fields}==fields
 
 
 def test_reverse_order_and_duplicate(folders):

@@ -235,6 +235,7 @@
 
 <div style="margin:6px 0"><select id="source"></select><button id="show" type="button" title="Увеличить изображение">🔍</button><button id="ocr" type="button">Распознать и заполнить</button> <span class="muted">или вставьте изображение из буфера (Ctrl+V)</span> <progress id="prog" max="100" style="display:none;width:220px;vertical-align:middle"></progress></div>
 
+<div id="importOutcome" role="status" hidden style="margin:12px 0;padding:14px 18px;border-radius:10px;line-height:1.6"></div>
 <details><summary style="cursor:pointer;color:#175d87">Настройки импорта</summary>
 <label><input type="checkbox" id="autoNext" autocomplete="off">После сохранения показывать следующий файл из очереди</label>
 </details>
@@ -343,15 +344,51 @@ async function api(url,opts){const r=await fetch(url,opts); const t=await r.text
 
 function cards(id,s){const n=$(id); if(!n) return; /* IE/old Edge fallback: clear children */ if(n.replaceChildren){n.replaceChildren();} else {while(n.firstChild){n.removeChild(n.firstChild);} } const rows=[{k:'Недостача',v:formatPrice(s.shortage||0)+' ₸'},{k:'Излишки',v:formatPrice(s.extra||0)+' ₸'},{k:'Позиций',v:String(s.positions??0)},{k:'Расхождений',v:String(s.discrepancies??0)}]; for(const {k,v} of rows){const x=el('div',k); const b=el('strong',String(v)); x.append(b); n.append(x);}}
 
-function addRow(r={}){const tr=document.createElement('tr'); const keys=['row_no','name','sku','barcode','actual','book','diff','price']; const widths={row_no:'52px',name:'clamp(460px, 42vw, 620px)',sku:'90px',barcode:'130px',actual:'80px',book:'80px',diff:'80px',price:'110px'}; for(const k of keys){const td=document.createElement('td'); const inp=document.createElement('input'); inp.value=k==='price'?formatPriceExact(r[k]):(k==='book'?formatQtyExact(r[k]):(r[k]??'')); inp.dataset.k=k; inp.style.width=widths[k]; if(k!=='name'&&k!=='row_no') inp.inputMode='decimal'; if(k==='price'){ inp.style.textAlign='right'; inp.addEventListener('blur',()=>{inp.value=formatPriceExact(inp.value); calcTotals();}); } if(k==='book') inp.addEventListener('blur',()=>{inp.value=formatQtyExact(inp.value); calcTotals();}); td.append(inp); tr.append(td);} const td=document.createElement('td'); const b=document.createElement('button'); b.type='button'; b.textContent='×'; b.onclick=()=>{tr.remove(); calcTotals();}; td.append(b); tr.append(td); tr.ocrRowNo=r.ocr_row_no; tr.retryCheck=r.retry_check; markCatalog(tr,r.catalog_check); markName(tr,r.name_check); markCodes(tr,r); markDigits(tr,r); bindCellCrops(tr,r); $('editRows').append(tr);}
+const confidenceFields=['name','sku','barcode'];
+function initialConfidence(row){
+  const fields={};
+  for(const k of confidenceFields){
+    const value=String(row[k]??'').trim();
+    const original=row._recognized?.[k]??value;
+    const field=k+'_confidence';
+    const check=k==='name'?row.name_check:null;
+    const fromCell=check && original===check.candidate && Number.isFinite(check.score);
+    const score=fromCell?check.score:row._scores?.[k];
+    const percent=Number.isFinite(score)&&score>=0&&score<=1?Math.round(score*10000)/100:null;
+    const confidence=field in row?row[field]:percent;
+    const source=row.confidence_source?.[k]??(value!==original?'automatic':confidence==null?'unknown':'ocr');
+    fields[k]={value,confidence,source};
+  }
+  return fields;
+}
+function fieldConfidence(initial,value){
+  if(!value)return {confidence:null,source:'unknown'};
+  return value!==initial.value?{confidence:100,source:'manual'}:initial;
+}
+function confidenceText({confidence,source}){
+  const label=source==='manual'?'Ручная правка':source==='automatic'?'Автозамена · исходная оценка OCR':'Уверенность OCR';
+  return label+' · '+(confidence==null?'нет оценки':confidence.toLocaleString('ru-RU')+'%');
+}
+function writeConfidence(tr,row){
+  row.confidence_source={};
+  for(const k of confidenceFields){
+    const {confidence,source}=fieldConfidence(tr.initialConfidence[k],row[k]);
+    row[k+'_confidence']=confidence;
+    row.confidence_source[k]=source;
+  }
+}
+
+function addRow(r={}){const tr=document.createElement('tr'); const keys=['row_no','name','sku','barcode','actual','book','diff','price']; const widths={row_no:'52px',name:'clamp(460px, 42vw, 620px)',sku:'90px',barcode:'130px',actual:'80px',book:'80px',diff:'80px',price:'110px'}; for(const k of keys){const td=document.createElement('td'); const inp=document.createElement('input'); inp.value=k==='price'?formatPriceExact(r[k]):(k==='book'?formatQtyExact(r[k]):(r[k]??'')); inp.dataset.k=k; inp.style.width=widths[k]; if(k!=='name'&&k!=='row_no') inp.inputMode='decimal'; if(k==='price'){ inp.style.textAlign='right'; inp.addEventListener('blur',()=>{inp.value=formatPriceExact(inp.value); calcTotals();}); } if(k==='book') inp.addEventListener('blur',()=>{inp.value=formatQtyExact(inp.value); calcTotals();}); td.append(inp); tr.append(td);} const td=document.createElement('td'); const b=document.createElement('button'); b.type='button'; b.textContent='×'; b.onclick=()=>{tr.remove(); calcTotals();}; td.append(b); tr.append(td); tr.initialConfidence=initialConfidence(r); tr.ocrRowNo=r.ocr_row_no; tr.retryCheck=r.retry_check; markCatalog(tr,r.catalog_check); markName(tr,r.name_check); markCodes(tr,r); markDigits(tr,r); bindCellCrops(tr,r); $('editRows').append(tr);}
 
 function clearRows(){hideNameCrop();const n=$('editRows'); if(n) { if(n.replaceChildren){n.replaceChildren();} else {while(n.firstChild){n.removeChild(n.firstChild);} } } calcTotals();}
 
-function readRows(){return [...document.querySelectorAll('#editRows tr')].map(tr=>{const o={}; if(tr.digitCheck) o.digit_check=tr.digitCheck; if(tr.ocrRowNo) o.ocr_row_no=tr.ocrRowNo; if(tr.retryCheck) o.retry_check=tr.retryCheck; if(tr.nameBox) o.name_box=tr.nameBox; if(tr.cropBoxes)o.crop_boxes=tr.cropBoxes; if(tr.nameCheck) o.name_check=tr.nameCheck; if(tr.catalogCheck) o.catalog_check=tr.catalogCheck; tr.querySelectorAll('input').forEach(i=>o[i.dataset.k]=i.value.trim()); return o;}).filter(o=>['name','sku','barcode','actual','book','diff','price'].some(k=>(o[k]||'')!==''));}
+function readRows(){return [...document.querySelectorAll('#editRows tr')].map(tr=>{const o={}; if(tr.digitCheck) o.digit_check=tr.digitCheck; if(tr.ocrRowNo) o.ocr_row_no=tr.ocrRowNo; if(tr.retryCheck) o.retry_check=tr.retryCheck; if(tr.nameBox) o.name_box=tr.nameBox; if(tr.cropBoxes)o.crop_boxes=tr.cropBoxes; if(tr.nameCheck) o.name_check=tr.nameCheck; if(tr.catalogCheck) o.catalog_check=tr.catalogCheck; tr.querySelectorAll('input').forEach(i=>o[i.dataset.k]=i.value.trim()); writeConfidence(tr,o); return o;}).filter(o=>['name','sku','barcode','actual','book','diff','price'].some(k=>(o[k]||'')!==''));}
 
 let ocrRunning=false, savingImport=false, readySource='', partStructure=null, currentProcessingId='';
 const isFragment=()=>partStructure && !(partStructure.header && partStructure.totals);
 function resetImport(){
+  $('importOutcome').hidden=true;
+  $('importOutcome').replaceChildren();
   $('importResult').replaceChildren();
   $('receipt').hidden=true;
   headerBindings?.abort();
@@ -475,9 +512,16 @@ function footerText(value){
   return total ? 'Всего '+total[1]+compact.slice(total[0].length) : text;
 }
 
+function blockConfidence(row,key,score){
+  if(!['name','sku','barcode'].includes(key))return;
+  const scores=row._scores??={};
+  const value=Number.isFinite(score)&&score>=0&&score<=1?score:null;
+  scores[key]=key in scores ? (scores[key]==null||value==null?null:Math.min(scores[key],value)) : value;
+}
+
 function parseOcrToRows(blocks){
 
-  const items=(blocks||[]).map(b=>{const bb=(b.box&&b.box.length)?b.box:[[0,0],[1,0],[1,1],[0,1]]; return {text:String(b.text||'').trim(), ...boxOf(bb), absolute:b.abs_box, score:b.score||0};}).filter(b=>b.text);
+  const items=(blocks||[]).map(b=>{const bb=(b.box&&b.box.length)?b.box:[[0,0],[1,0],[1,1],[0,1]]; return {text:String(b.text||'').trim(), ...boxOf(bb), absolute:b.abs_box, score:b.score??null};}).filter(b=>b.text);
 
   const all=items.map(i=>i.text).join('\n');
 
@@ -737,6 +781,8 @@ function parseOcrToRows(blocks){
                         const skuOccupied = rest.some(o=>o!==it && B['sku'] && o.x<B['sku'].right && o.x2>B['sku'].left && /[0-9]/.test(o.text));
             if(!skuOccupied && tokCenter>=B['sku'].left && tokCenter<B['sku'].right+10){
               rememberNameBlock(row,it,mSk[1].length/ttrim.length);
+              blockConfidence(row,'name',it.score);
+              blockConfidence(row,'sku',it.score);
               row.name=(row.name?row.name+' ':'')+mSk[1];
               row.sku=(row.sku?row.sku+' ':'')+mSk[2];
               continue;
@@ -765,6 +811,7 @@ function parseOcrToRows(blocks){
             [Math.min(old[0],b.x),Math.min(old[1],b.y),Math.max(old[2],b.x2),Math.max(old[3],b.y2)]:
             [b.x,b.y,b.x2,b.y2];
         }
+        blockConfidence(row,target,it.score);
         if(target==='name')rememberNameBlock(row,it);
         row[target]=(row[target]?row[target]+' ':'')+it.text;
 
@@ -774,7 +821,7 @@ function parseOcrToRows(blocks){
 
     } else {
 
-      rest.forEach(it=>rememberNameBlock(row,it));
+      rest.forEach(it=>{rememberNameBlock(row,it);blockConfidence(row,'name',it.score)});
       row.name=rest.map(i=>i.text).join(' ');
 
     }
@@ -812,7 +859,7 @@ function parseOcrToRows(blocks){
     for(const k of ['actual','book','diff','price']) row[k]=cleanNum(row[k]);
 
     const mBCode=String(row.barcode||'').trim().match(/^([A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9\-./]{1,11})\s+(\d{10,})$/);
-    if(mBCode){ if(!row.sku) row.sku=mBCode[1]; row.barcode=mBCode[2]; }
+    if(mBCode){ if(!row.sku){row.sku=mBCode[1];blockConfidence(row,'sku',row._scores?.barcode)} row.barcode=mBCode[2]; }
 
     row.sku=(row.sku||'').replace(/[^0-9A-Za-zА-Яа-яЁё\-./]/g,'').trim().toUpperCase();
 
@@ -823,7 +870,7 @@ function parseOcrToRows(blocks){
     // Recover SKU if it was not captured: extract a trailing code token from the name.
     if(!row.sku && row.name && !row._hasCodeItem){
       const m=row.name.match(/^(.*\S)\s+([A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9\-./]{1,7})$/);
-      if(m && /[0-9]/.test(m[2]) && /[A-Za-zА-Яа-яЁё]/.test(m[2])){ row.name=m[1].trim(); row.sku=m[2].trim(); }
+      if(m && /[0-9]/.test(m[2]) && /[A-Za-zА-Яа-яЁё]/.test(m[2])){ row.name=m[1].trim(); row.sku=m[2].trim(); blockConfidence(row,'sku',row._scores?.name); }
     }
     // Normalize visually-confused letters to Cyrillic in SKUs.
     // Apply to short SKU-like tokens (with digits) to fix OCR confusions (H->Н, T->Т, C->С, etc.).
@@ -841,7 +888,7 @@ function parseOcrToRows(blocks){
     // Domain-specific: for metered pipes, trailing '4XX' is a misread of 'ТЧXX'.
     if(!row.sku && /Метражный/i.test(row.name||'')){
       const m=(row.name||'').match(/4(\d{2})\s*$/);
-      if(m){ row.sku='ТЧ'+m[1]; }
+      if(m){ row.sku='ТЧ'+m[1]; (row._scores??={}).sku=row._scores.name??null; }
     }
     // If sku looks like a barcode (8+ digits), move it to barcode.
     if(row.sku && /^\d{8,}$/.test(row.sku) && !row.barcode){ row.barcode=row.sku; row.sku=''; }
@@ -970,10 +1017,14 @@ function parseOcrToRows(blocks){
 
       const p=final[final.length-1];
 
-      if(r._hasName){ mergeNameBox(p,r.name_box); const frag=r.name.replace(/^\d+\s*/,'').trim(); if(frag) p.name=(p.name?p.name+' ':'')+frag; }
+      if(r._hasName){ mergeNameBox(p,r.name_box); const frag=r.name.replace(/^\d+\s*/,'').trim(); if(frag){
+        blockConfidence(p,'name',r._scores?.name);
+        p.name=(p.name?p.name+' ':'')+frag;
+      } }
 
       for(const k of ['actual','book','diff','price','sku','barcode']){ if(!p[k] && r[k]){
         p[k]=r[k];
+        if(k==='sku'||k==='barcode')(p._scores??={})[k]=r._scores?.[k]??null;
         if(r.crop_boxes?.[k])(p.crop_boxes??={})[k]=r.crop_boxes[k];
       } }
 
@@ -2358,11 +2409,13 @@ async function renderRevPage(){
 
       tr.appendChild(el('td', r.row_no??''));
 
-      tr.appendChild(el('td', r.name??''));
-
-      tr.appendChild(el('td', r.sku??''));
-
-      tr.appendChild(el('td', r.barcode??''));
+      for(const k of confidenceFields){
+        const td=el('td',r[k]??'');
+        const confidence=r[k+'_confidence'];
+        const source=r.confidence_source?.[k];
+        td.title=confidenceText({confidence,source});
+        tr.appendChild(td);
+      }
 
       for(const v of [r.actual??'', r.book??'', r.diff??'']){ const td=el('td', v); td.className='num'; tr.appendChild(td); }
 
@@ -2636,7 +2689,9 @@ function bindCrop(input,key,resolveBox,tr,signal){
     ctx.drawImage(img,x,y,w,h,0,0,canvas.width,canvas.height);
     const num=tr?.querySelector('[data-k="row_no"]')?.value;
     tip.querySelector('strong').textContent='Оригинал · '+cropLabels[key]+(num?' · строка '+num:'')+' · ×'+Number(scale.toFixed(1));
-    tip.querySelector('.details').textContent=details;
+    const initial=tr?.initialConfidence?.[key];
+    const confidence=initial?confidenceText(fieldConfidence(initial,input.value.trim())):'';
+    tip.querySelector('.details').textContent=[details,confidence].filter(Boolean).join(' · ');
     tip.hidden=false;
     const rect=input.getBoundingClientRect(), margin=10;
     const left=Math.max(margin,Math.min(rect.left,innerWidth-tip.offsetWidth-margin));
@@ -2845,6 +2900,7 @@ async function checkDigits(src,rows,event){
     const id=k==='sku'||k==='barcode';
     if(id && !/^\d+$/.test(original)){skipped++;continue}
     const agrees=id?original===value:valid(original)&&valid(value)&&Number(number(original))===Number(number(value));
+    if(id && cell.primary && row._scores?.[k]===0)row._scores[k]=null;
     if(agrees){if(cell.primary)primary++;else matched++;continue}
     const audit={original,value,model:event.model,review:true};
     (row.digit_check??={})[k]=audit;
@@ -2973,6 +3029,7 @@ function prepareFragment(parsed,cells){
     }
   }
   combineNames(rows,cells);
+  for(const r of rows)r._recognized={name:r.name,sku:r.sku,barcode:r.barcode};
   return {header,totals};
 }
 
@@ -3152,7 +3209,7 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
       else if(ev.type==='block'){
 
-        if(ev.block){ const bi=Number.isInteger(ev.index)?ev.index:blocks.length; blocks[bi]={text:String(ev.block.text||''),score:ev.block.score||0,abs_box:ev.block.abs_box,box:ev.block.box||[],page:Number.isInteger(ev.block.page)?ev.block.page:(Number.isInteger(ev.page)?ev.page:0)}; }
+        if(ev.block){ const bi=Number.isInteger(ev.index)?ev.index:blocks.length; blocks[bi]={text:String(ev.block.text||''),score:ev.block.score??null,abs_box:ev.block.abs_box,box:ev.block.box||[],page:Number.isInteger(ev.block.page)?ev.block.page:(Number.isInteger(ev.page)?ev.page:0)}; }
 
         if(ev.total) p.value=Math.min(100,Math.round((((ev.index||0)+1)/ev.total)*100));
 
@@ -3166,7 +3223,7 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
       } else if(ev.type==='correction'){
 
-        if(Number.isInteger(ev.index) && ev.block){ const cur=blocks[ev.index]||{}; blocks[ev.index]={text:String(ev.block.text||''),score:ev.block.score||0,abs_box:cur.abs_box,box:ev.block.box||cur.box||[],page:Number.isInteger(ev.block.page)?ev.block.page:(Number.isInteger(ev.page)?ev.page:(cur.page||0))}; scheduleRender(); }
+        if(Number.isInteger(ev.index) && ev.block){ const cur=blocks[ev.index]||{}; blocks[ev.index]={text:String(ev.block.text||''),score:ev.block.score??null,abs_box:cur.abs_box,box:ev.block.box||cur.box||[],page:Number.isInteger(ev.block.page)?ev.block.page:(Number.isInteger(ev.page)?ev.page:(cur.page||0))}; scheduleRender(); }
 
       } else if(ev.type==='error'){ throw Error(ev.detail||'Ошибка OCR'); }
 
@@ -3204,7 +3261,7 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
     if(parsed.rows.length){ parsed.rows.forEach(r=>addRow(r)); }
 
-    else { (d||[]).forEach(b=>{ if(b && String(b.text||'').trim()) addRow({name:b.text}); }); }
+    else { (d||[]).forEach(b=>{ if(b && String(b.text||'').trim()) addRow({name:b.text,_scores:{name:b.score}}); }); }
 
     readySource=src;calcTotals(); focusLastRow();
 
@@ -3224,13 +3281,44 @@ if(ocrBtn) ocrBtn.onclick=async()=>{
 
 function renderResult(d){const box=$('importResult'); if(!box) return; box.replaceChildren(); $('receipt').hidden=false; $('receipt').open=false; $('receipt').querySelector('summary').textContent='Импортированные данные (подтверждено) · №'+d.number+' · позиций '+d.rows.length; const meta=el('p','Файл: '+(d.source||'')+' · Ведомость №'+(d.number||'')+' · Дата: '+(d.date||'')+' · Склад: '+(d.warehouse||'')+' · Описание ведомости: '+(d.group||'')); meta.className='muted'; box.append(meta); const img=document.createElement('img'); img.src='/api/web/image/'+encodeURIComponent(d.source||''); img.style.maxHeight='260px'; img.style.display='block'; img.style.marginBottom='10px'; box.append(img); const sum=d.summary||{}; const c=el('div',''); c.className='cards'; for(const [k,v] of Object.entries({Недостача:formatPrice(sum.shortage||0)+' ₸',Излишки:formatPrice(sum.extra||0)+' ₸',Позиций:sum.positions||0,Расхождений:sum.discrepancies||0})){const x=el('div',k); x.append(el('strong',String(v))); c.append(x);} box.append(c); const tbl=document.createElement('table'); tbl.innerHTML='<thead><tr><th>№</th><th>Товар</th><th>Артикул</th><th>Штрихкод</th><th>Факт</th><th>Учёт</th><th>Расх.</th><th>Цена</th><th>Сумма ₸</th></tr></thead>'; const tb=document.createElement('tbody'); for(const r of (d.rows||[])){const tr=document.createElement('tr'); for(const k of ['row_no','name','sku','barcode','actual','book','diff','price','amount']){const td=el('td', k==='price'||k==='amount'?formatPrice(r[k]):(['actual','book','diff'].includes(k)?formatQty(r[k]):(r[k]??''))); if(['diff','amount'].includes(k)) td.className=+r[k]<0?'neg':'pos'; tr.append(td);} tb.append(tr);} tbl.append(tb); box.append(tbl);}
 
+function showOutcome(result){
+  const box=$('importOutcome'),waiting=!!result.partial;
+  $('status').textContent='';
+  box.hidden=false;
+  box.style.background=waiting?'#fff4d6':'#e4f3ef';
+  box.style.color=waiting?'#704300':'#15594e';
+  const heading=el('strong','');
+  heading.style.fontSize='19px';
+  const link=el('a','');
+  link.style.color='inherit';
+  link.style.fontWeight='600';
+  box.replaceChildren(heading);
+  if(waiting){
+    heading.textContent='Часть сохранена. Ревизия ещё не создана.';
+    const saved=result.bounds?'Сохранены строки '+result.bounds.join('–')+'. ':'';
+    const missing=result.progress?.missing;
+    const next=missing?.length && !result.progress.ambiguous
+      ? 'Добавьте недостающие строки '+missing.map(pair=>pair.join('–')).join(', ')+'.'
+      : result.progress?.error || result.reason;
+    box.append(el('div',saved+next));
+    link.textContent='Посмотреть ожидающие документы';
+    link.href='/static/waiting.html';
+    link.target='_blank';link.rel='noopener';
+  }else{
+    const assembled=result.sources?.length>1;
+    heading.textContent='✓ Ревизия №'+result.number+(assembled?' собрана и сохранена':' сохранена');
+    const parts=assembled?'Объединено файлов — '+result.sources.length+'. ':'';
+    const ranges=result.source_ranges?.map(pair=>pair.join('–')).join(' и ');
+    box.append(el('div',parts+(ranges?'Строки '+ranges+'. ':'')+'Позиций — '+result.rows.length+
+      '. Итоги сошлись. Повторное подтверждение не требуется.'));
+    link.textContent='Открыть ревизию №'+result.number;
+    link.href='/rev?revision='+encodeURIComponent(result.id);
+  }
+  box.append(link);
+}
+
 function showSaved(result){
-  const link=el('a','Открыть ревизию №'+result.number);
-  link.href='/rev?revision='+encodeURIComponent(result.id);
-  const assembled=result.sources?.length>1;
-  $('status').replaceChildren(assembled
-    ? 'Ревизия собрана из '+result.sources.length+' файлов и сохранена. '
-    : 'Ревизия сохранена. ',link);
+  showOutcome(result);
   renderResult(result);
 }
 
@@ -3261,7 +3349,7 @@ if(saveBtn) saveBtn.onclick=async()=>{
       const result=await api('/api/web/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       resetImport();
       if(result.partial){
-        $('status').textContent=(result.duplicate?'':'Часть сохранена. Ревизия не создана. ')+result.reason;
+        showOutcome(result);
         $('receipt').hidden=true;$('importResult').replaceChildren();
       }else{
         showSaved(result);
