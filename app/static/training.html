@@ -31,29 +31,23 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{p
 .curve{padding-top:14px}.curve svg{display:block;width:100%;max-width:880px;margin:auto}
 .curveLegend{display:flex;gap:22px;font-size:14px;margin-top:12px}
 .curve p{margin:10px 0 0}#diamDetail{display:block;white-space:pre-line;line-height:1.75}
-#networks,#diameter{scroll-margin-top:90px}
-#overview{padding:0;overflow:hidden}
-#overview h2{padding:18px 20px;margin:0;background:#152b43;color:white}
-.networkRow{display:grid;grid-template-columns:1fr 1.5fr 2fr;gap:18px;padding:16px 20px;border-top:1px solid #dee7ef;align-items:start}
-.networkRow:first-of-type{background:#f3faf8}
-.networkRow b,.networkRow small{display:block}
-.networkRow small{margin-top:4px;line-height:1.45}
-.networkRow a,.networkRow button{background:none;color:#12685e;text-decoration:underline;padding:0;margin:6px 16px 0 0;font-weight:600}
-.networkRow ol{margin:0;padding-left:20px}
-.networkRow li{margin-bottom:4px}
-@media(max-width:760px){.networkRow{grid-template-columns:1fr;gap:8px}}
+#diameter{scroll-margin-top:230px}
+.tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabs button{padding:13px;overflow-wrap:anywhere}
+.tabs small{display:block}
+summary{cursor:pointer;color:#175d87}
+#guide{margin:6px 0}
+#overview{margin:8px 0;background:white;border-radius:12px;padding:14px}
+#overview small{display:block;margin:4px 0}
+#overview button{margin-right:14px}
+@media(max-width:1000px){.tabs{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}}
 </style></head>
 <body><header><h1><a href="/" style="color:inherit;text-decoration:none">Inventory Analyzer · 25</a></h1><nav><a href="/">Главная</a><a href="/import">Импорт</a><a href="/monitoring">Мониторинг</a><a href="/analytics">Аналитика</a><a href="/reporting">Отчёты</a><a href="/training" class="active">Обучение</a></nav></header>
-<main><h1>Обучение сетей</h1>
-<div class="line" id="trainingViews">
-<a href="#networks">Цифры и другие сети</a>
-<a href="#diameter">Диаметр Ø · обучение и проверка кейсов</a>
-</div>
+<main><h1>Настройки и результаты обучения</h1>
+<div id="tabs" class="tabs" aria-label="Выбор сети"></div>
+<details id="guide"><summary>Качество и рекомендации</summary><div id="overview"></div></details>
+<details><summary>Как проходит обучение</summary><p>После двух эпох без улучшения скорость обучения уменьшается вдвое. После трёх обучение завершается. Сохраняются веса с минимальной ошибкой на валидации.</p></details>
 <div id="networks" hidden>
-<section id="overview" hidden></section>
-<h2>Настройки и результаты обучения</h2>
-<details><summary>Как проходит обучение</summary><p>Обучение на CPU запускается вручную. После двух эпох без заметного снижения ошибки на валидации скорость обучения уменьшается вдвое. После трёх таких эпох обучение завершается. Сохраняются веса с минимальной ошибкой.</p></details>
-<div id="tabs" class="tabs"></div>
 <div role="alert" id="message"></div>
 <section id="job" hidden aria-live="polite"><div class="line"><b id="stage"></b><span id="step"></span></div><progress id="progress"></progress><small id="detail"></small></section>
 <div class="layout">
@@ -65,12 +59,13 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{p
 </div>
 <section id="netCurve" class="curve" hidden></section>
 <section id="experiment" hidden><h2>Контрольный эксперимент · цифры</h2><p id="comparison"></p><small>Отдельная проверка на вырезанных ячейках. У версии, обученной на всех данных, независимой оценки нет.</small></section>
-<section><h2>Последние запуски</h2><table><thead><tr><th>Начало</th><th>Сеть</th><th>Действие</th><th>Результат</th><th>Файл модели</th></tr></thead><tbody id="history"></tbody></table></section>
+<section><h2 id="historyTitle">Последние запуски</h2>
+<p id="historyEmpty" role="status"></p>
+<table id="historyTable" hidden><thead><tr><th>Начало</th><th>Сеть</th><th>Действие</th><th>Результат</th><th>Файл модели</th></tr></thead><tbody id="history"></tbody></table></section>
 </div>
 <section id="diameter" hidden>
 <h2>Диаметр Ø · CNN</h2>
 <p id="diamInfo"></p>
-<p>Проверьте выделенный символ по изображению строки. Для обучения используются только размеченные фрагменты и синтетические примеры. До 12 эпох. Часть реальных фрагментов отложена для проверки. Модель подключается, если пройдены пороги качества и нет ухудшений относительно рабочей версии.</p>
 <div class="line"><input style="width:min(100%,360px)" id="diamCase" placeholder="Номер кейса или все" aria-label="Номер кейса" size="35">
 <button id="diamFind">Найти</button><button id="diamTrain">Обучить CNN для Ø</button></div>
 <div id="diamJob" hidden style="padding:14px 0">
@@ -92,6 +87,7 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{p
 <script>
 const el=id=>document.getElementById(id);
 const names={digits:'Цифры',documents:'Типы документов',symbols:'Знаки',letters:'Буквы'};
+const signNames={left:'Скобка (',right:'Скобка )',comma:'Запятая ,',minus:'Дефис −'};
 const fields={actual:'Факт',book:'Учёт',diff:'Расхождение',price:'Цена',sku:'Артикул',barcode:'Штрихкод'};
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
 let active='digits',networks=[],busy=false,timer,pending=false;
@@ -150,20 +146,12 @@ function drawRun(id,run,title){
       ' · новая '+run.correct+'/'+run.total+' · '+(run.improved?'новая версия выбрана лучшей':'оставлена предыдущая версия')));
     if(run.network==='digits' && run.total>0){
       const working=run.baselines?.['digits_full.pt'];
-      const advice=node('div','');
-      advice.style.cssText='margin-top:14px;padding:16px;background:#eef7f6;border-radius:10px';
-      advice.append(node('b',run.activated?'Модель подключена к импорту.':'Версия сохранена без подключения к импорту.'),
-        node('p','На контроле полностью совпали '+run.correct+' из '+run.total+' ячеек ('+
-          (100*run.correct/run.total).toFixed(2)+'%). Валидация нужна для выбора эпохи. Контроль проверяет результат на других ячейках.'));
+      const advice=node('details','');
+      advice.append(node('summary',run.activated?'Модель подключена · подробности':'Версия сохранена без подключения · почему?'));
       if(working!=null)advice.append(node('p','Рабочая CNN до проверки — '+working+'/'+run.total+'.'));
       if(run.activation_reason)advice.append(node('p',run.activation_reason));
-      if(!run.activated)advice.append(node('small','Автоподключение после обучения с нуля — от 200 контрольных ячеек из 3 файлов по всем 6 полям, 100% совпадений на контроле, от 98% на валидации и улучшение относительно рабочей версии.'));
-      if(run.correct<run.total && run.model)advice.append(errorReview(run));
-      if(run.correct<run.total){
-        const link=node('a','Открыть импорт');
-        link.href='/import';
-        advice.append(node('p','Добавьте и подтвердите ведомости разных форматов и масштаба. Затем нажмите «Собрать из архива», выберите «С нуля» и запустите обучение. Сравните результат на контроле.'),link);
-      }
+      if(!run.activated)advice.append(node('small','Для подключения нужны обучение с нуля, от 200 контрольных ячеек из 3 файлов по всем 6 полям, 100% совпадений на контроле, от 98% на валидации и улучшение относительно рабочей версии.'));
+      if(run.correct<run.total && run.model)box.append(errorReview(run));
       box.append(advice);
     }
   }
@@ -198,6 +186,7 @@ function errorReview(run){
       body.replaceChildren(table,prev,node('span',' '+(offset+1)+'–'+(offset+d.items.length)+' из '+d.total+' '),next);
     }catch(e){body.textContent=e.message}
   }
+  details.className='errorReview';
   details.ontoggle=()=>{if(details.open && !body.querySelector('table'))page(0)};
   return details;
 }
@@ -212,13 +201,40 @@ function diameterResult(m){
     'Реальных примеров в обучении '+m.reviewed+(m.validation!=null?', на валидации '+m.validation:''),m.reason].filter(Boolean).join('\n');
 }
 
+let overview;
+const tabs={digits:'Цифры',diameter:'Диаметр Ø',documents:'Типы документов',symbols:'Знаки',letters:'Буквы'};
+function selectedNetwork(){
+  return el('diameter').hidden?active:'diameter';
+}
+function renderTabs(){
+  const id=selectedNetwork();
+  for(const [key,title] of Object.entries(tabs)){
+    let button=el('tab-'+key);
+    if(!button){
+      button=node('button','');button.id='tab-'+key;
+      button.append(node('b',title),node('small',''));
+      button.onclick=()=>{
+        if(key===selectedNetwork())return;
+        history.pushState(null,'','#'+key);
+        selectTrainingView();
+      };
+      el('tabs').append(button);
+    }
+    button.setAttribute('aria-pressed',key===id);
+    const m=overview?.[key],n=networks.find(x=>x.id===key);
+    button.lastChild.textContent=m?.running?'Идёт обучение':m?.active?'В импорте':m?.saved?'Обучена · не подключена':
+      n?.ready?'Готово к обучению':m?'Недостаточно данных':'Загрузка…';
+  }
+  el('guide').querySelector('summary').textContent='Качество и рекомендации · '+tabs[id];
+  el('guide').hidden=!overview;
+  for(const row of el('overview').children)row.hidden=row.dataset.network!==id;
+}
 function renderOverview(info){
   if(!info)return;
+  overview=info;
   const box=el('overview'),key=JSON.stringify([info,networks]);
   if(box.dataset.key===key)return;
-  const all=Object.values(info);
-  const trained=all.filter(n=>n.saved||n.active).length;
-  box.replaceChildren(node('h2','Обучено сетей — '+trained+' из '+all.length+' · В импорте — '+all.filter(n=>n.active).length));
+  box.replaceChildren();
   function action(text,fn){
     const button=node('button',text);
     button.type='button';button.onclick=fn;return button;
@@ -233,12 +249,9 @@ function renderOverview(info){
     const a=node('a',text);a.href=url;return a;
   }
   function row(id){
-    const m=info[id],r=node('div',''),title=node('div',''),quality=node('div',''),steps=node('div','');
-    r.className='networkRow';
-    const status=node('small',m.active?'Подключена к импорту':m.saved?'Обучена · не подключена':'Ещё не обучена');
-    status.style.color=m.active?'#12685e':m.saved?'#945100':'#52677d';
-    title.append(node('b',names[id]||'Диаметр Ø'),status);
-    r.append(title,quality,steps);box.append(r);
+    const r=node('div',''),quality=node('div',''),steps=node('div','');
+    r.dataset.network=id;
+    r.append(quality,steps);box.append(r);
     return [quality,steps];
   }
   const digits=networks.find(n=>n.id==='digits'),d=info.digits,run=d.run;
@@ -265,7 +278,7 @@ function renderOverview(info){
   steps.append(node('b','С чего начать'),list);
   if(run.total>run.correct)steps.append(action('Ошибки последней версии ('+(run.total-run.correct)+')',()=>{
     jump('digits','netCurve');
-    const review=el('netCurve').querySelector('details');
+    const review=el('netCurve').querySelector('.errorReview');
     if(review){review.open=true;review.scrollIntoView({block:'start'})}
   }));
   steps.append(link('Открыть импорт','/import'),action('К настройкам цифр',()=>jump('digits','collect')));
@@ -274,15 +287,21 @@ function renderOverview(info){
   if(diam.active && t)check.append(node('small','Ложных замен · '+t.false_positive+' из '+t.negatives+
     (t.negatives<20?'. Слишком мало похожих символов для надёжной оценки.':'.')));
   check.append(node('small','Размечено — '+diam.reviewed+' · Доступно для разметки — '+diam.pending));
+  review.append(node('small','Обучение длится до 12 эпох. Используются размеченные и синтетические примеры. Замена рабочей версии возможна только после проверки качества.'));
   review.append(node('div',diam.pending?'Сверьте фрагменты с фото. Отметьте реальные Ø и похожие символы, в том числе 0, О, 2 и 8. Затем запустите обучение Ø.':'Добавьте новые примеры при распознавании ведомостей.'));
-  const open=link(diam.pending?'Разметить фрагменты':'Открыть Ø','#diameter');
-  open.onclick=()=>{el('diamOnly').checked=true;el('diamCase').value='';diamOffset=0};
-  review.append(open);
+  if(diam.pending)review.append(action('Только неразмеченные',()=>{
+    el('diamOnly').checked=true;showDiameter(0);
+    el('diamRows').scrollIntoView({block:'start'});
+  }));
   for(const n of networks.filter(n=>n.id!=='digits')){
     const [q,s]=row(n.id),classes=Object.keys(n.counts),last=info[n.id].run;
     q.append(node('b',last.total?(last.separate?'Контроль':'Валидация')+' · '+last.correct+'/'+last.total:'Качество пока не измерено'),
       node('small','Классов — '+classes.length+' · Изображений — '+(n.train+n.test)));
     const example={documents:'inventory и invoice',symbols:'plus и minus',letters:'А и Б'}[n.id];
+    if(n.photo_counts){
+      s.append(node('div','Проверьте знаки на других фотографиях. Для расширения набора добавьте вырезки с разным масштабом печати и укажите источник в sources.csv.'));
+      continue;
+    }
     s.append(node('div',n.ready?'Набор готов. Запустите обучение и проверьте результат.':
       'Добавьте минимум два разных изображения в каждую из двух папок, например '+example+'.'),
       node('small','data/training/'+n.id+'/'),action('Открыть настройки',()=>jump(n.id,'title')));
@@ -291,22 +310,20 @@ function renderOverview(info){
 }
 
 function render(){
+  renderTabs();
   showRun();
   const n=networks.find(x=>x.id===active);
   if(!n)return;
   const digits=active==='digits';
-  el('tabs').replaceChildren(...networks.map(x=>{
-    const button=node('button','');
-    button.append(node('b',x.title),node('small',x.ready?'Готово к обучению':'Недостаточно данных'));
-    button.setAttribute('aria-pressed',x.id===active);
-    button.onclick=()=>{active=x.id;render()};return button;
-  }));
   el('title').textContent=n.title+' · набор данных';
   const pairs=digits?[[n.images,'Файлов'],[n.used+'/'+n.unique,'Ведомостей'],[n.train,'Обучение и валидация'],[n.test,'Контроль до удаления копий']]:
     [[Object.keys(n.counts).length,'Классов'],[n.train+n.test,'Образцов'],[n.train,'Обучение'],[n.test,'Валидация и контроль']];
   el('metrics').replaceChildren(...pairs.map(([v,k])=>{const d=node('div','');d.append(node('strong',v),node('small',k));return d}));
   el('hint').textContent=digits?'Сбор обновляет набор из архива. Принимаются значения, прошедшие сверку. Для запуска нужны все десять цифр и отдельные ведомости для проверки.':
     'Добавьте минимум два класса по два разных изображения в каждом. Каждая подпапка — отдельный класс. Путь data/training/'+(active==='documents'?'documents/':active+'/');
+  if(n.photo_counts)el('hint').textContent='Фрагменты реальных фото WhatsApp. Обучение — '+n.photo_counts.train+
+    ', валидация — '+n.photo_counts.validation+', контроль — '+n.photo_counts.test+'. Снимки разделены по выборкам.';
+  if(n.problem)el('hint').textContent=n.problem;
   el('fields').textContent=Object.entries(n.fields||{}).map(([k,v])=>fields[k]+' '+v).join(' · ');
   el('sourceModel').hidden=!digits;
   el('base').disabled=busy;
@@ -317,7 +334,7 @@ function render(){
   const maximum=Math.max(1,...Object.values(n.counts));
   el('bars').replaceChildren(...Object.entries(n.counts).map(([k,v])=>{
     const d=node('div',''),i=node('i',''),s=node('span','');d.className='bar';
-    s.style.width=(100*v/maximum)+'%';i.append(s);d.append(node('b',k),i,node('small',v));return d;
+    s.style.width=(100*v/maximum)+'%';i.append(s);d.append(node('b',active==='symbols'?signNames[k]||k:k),i,node('small',v));return d;
   }));
   el('balance').textContent=digits?'Покрытие цифр '+Object.keys(n.counts).filter(k=>/^[0-9]$/.test(k)&&n.counts[k]).length+' из 10. Запятая и минус учитываются отдельно.':Object.keys(n.counts).length?'':'Размеченных изображений пока нет.';
   el('experiment').hidden=!digits||!el('comparison').textContent;
@@ -326,11 +343,13 @@ async function request(url,opts){
   const r=await fetch('/api/training/'+url,opts),data=await r.json();
   if(!r.ok)throw Error(data.detail||r.statusText);return data;
 }
+let statusRequest=0;
 async function refresh(){
   clearTimeout(timer);
-  if(el('networks').hidden)return;
+  const seq=++statusRequest,network=active;
   try{
-    const s=await request('status'),j=s.job,e=s.experiment;
+    const s=await request('status?network='+encodeURIComponent(network)),j=s.job,e=s.experiment;
+    if(seq!==statusRequest)return;
     if(s.networks.length)networks=s.networks;
     trainingRuns=[j,...s.history,...(s.older_digits?[s.older_digits]:[])];
     renderOverview(s.overview);
@@ -342,7 +361,7 @@ async function refresh(){
       select.dataset.versions=JSON.stringify(s.versions);
     }
     busy=j.running||pending;
-    el('job').hidden=!j.stage;
+    el('job').hidden=!j.stage || (!j.running && j.network!==active);
     el('stage').textContent=(names[j.network]||'')+' · '+(j.stage||'');
     el('step').textContent=j.step+' / '+(j.action==='train'&&!j.error?j.epochs:j.steps);
     el('progress').max=j.steps||1;el('progress').value=j.step||0;
@@ -350,14 +369,29 @@ async function refresh(){
     if(j.network==='digits' && j.action==='collect' && !j.running && !j.error && networks.find(n=>n.id==='digits')?.ready)
       el('detail').textContent+='. Сбор данных завершён. Для обучения цифр нажмите «Начать обучение».';
     if(e.total)el('comparison').textContent='Точных совпадений на '+e.documents+' ведомостях из '+e.total+' ячеек — CNN '+e.correct+', RapidOCR Tiny '+e.tiny+'.';
-    el('history').replaceChildren(...s.history.map(h=>{
+    const recent=s.history.filter(h=>h.network===network);
+    el('historyEmpty').textContent=recent.length?'':'У этой сети пока нет запусков.';
+    el('historyEmpty').hidden=recent.length>0;
+    el('historyTable').hidden=!recent.length;
+    el('history').replaceChildren(...recent.map(h=>{
       const tr=node('tr','');
       const result=h.error||(h.total?h.correct+' / '+h.total+' · '+(100*h.accuracy).toFixed(2)+'%'+(h.base?' (возможен повтор данных)':''):h.samples+' ячеек');
       for(const v of [h.started.replace('T',' '),names[h.network],h.action==='collect'?'Сбор':(h.base?'Дообучение от '+h.base:'Обучение')+' · '+(h.completed||h.epochs)+'/'+h.epochs+(h.stopped?' · ранняя остановка':''),result,h.model||'—'])tr.append(node('td',v));
+      if(h.photo_split && h.by_class){
+        const details=node('details','');
+        details.append(node('summary','Реальные фото · по знакам'));
+        for(const [key,[hits,total]] of Object.entries(h.by_class))
+          details.append(node('div',(signNames[key]||key)+' · '+hits+'/'+total));
+        tr.cells[3].append(details);
+      }
       return tr;
     }));
     render();
-  }catch(e){el('message').textContent=e.message}
+  }catch(e){
+    if(seq!==statusRequest)return;
+    el('message').textContent=e.message;
+    if(el('historyTable').hidden)el('historyEmpty').textContent='Не удалось загрузить историю.';
+  }
   if(!el('networks').hidden)timer=setTimeout(refresh,busy?900:10000);
 }
 async function launch(action){
@@ -514,6 +548,7 @@ el('diamTrain').onclick=async()=>{
   try{
     await request('diameter/train',{method:'POST'});
     await showDiameter(diamOffset);
+    refresh();
   }catch(e){el('diamStatus').textContent=e.message}
   finally{diamPosting=false;pollDiameter()}
 };
@@ -521,20 +556,23 @@ function selectTrainingView(){
   const diameter=location.hash==='#diameter';
   el('networks').hidden=diameter;
   el('diameter').hidden=!diameter;
-  for(const link of el('trainingViews').querySelectorAll('a')){
-    const selected=link.hash===(diameter?'#diameter':'#networks');
-    link.setAttribute('aria-current',selected?'page':'false');
-    link.style.fontWeight=selected?'700':'400';
-    link.style.color=selected?'#12685e':'#175d87';
-  }
+  const key=location.hash.slice(1);
+  if(!diameter)active=Object.hasOwn(names,key)?key:'digits';
+  el('historyTitle').textContent='Последние запуски · '+names[active];
+  el('history').replaceChildren();
+  el('historyTable').hidden=true;
+  el('historyEmpty').hidden=false;
+  el('historyEmpty').textContent='Загрузка истории…';
+  el('job').hidden=true;
+  el('guide').open=false;
+  render();
+  refresh();
   if(diameter){
-    clearTimeout(timer);
     pollDiameter();
     showDiameter(diamOffset);
   }else{
     clearTimeout(diamTimer);
     ++diamPoll;
-    refresh();
   }
 }
 window.addEventListener('hashchange',selectTrainingView);

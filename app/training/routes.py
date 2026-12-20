@@ -134,9 +134,9 @@ def training_inspect(payload: Dict[str, Any]):
 
 
 @router.get('/status')
-def dashboard_status():
+def dashboard_status(network: str | None = None):
     from .manager import status
-    return status()
+    return status(network)
 
 
 @router.post('/jobs/{network}/{action}')

@@ -38,11 +38,39 @@ def test_training_guards(monkeypatch):
         manager.start('digits','train')
 
 
-def test_classifier_requires_independent_examples(monkeypatch):
+def test_recent_runs_filter_before_limit(tmp_path,monkeypatch):
+    import json
+    path=tmp_path/'history.jsonl'
+    runs=[dict(network='symbols',action='train')]
+    runs.extend(dict(network='digits',action='collect',samples=i) for i in range(15))
+    path.write_text(''.join(json.dumps(r)+'\n' for r in runs),encoding='utf8')
+    monkeypatch.setattr(manager,'HISTORY',path)
+    monkeypatch.setattr(manager,'_job',{'running':True})
+    assert manager.status('symbols')['history']==runs[:1]
+    assert manager.status('digits')['history']==runs[:-13:-1]
+    assert manager.status('letters')['history']==[]
+
+
+def test_classifier_requires_independent_examples(monkeypatch,tmp_path):
+    monkeypatch.setattr(manager,'ROOT',tmp_path)
     monkeypatch.setattr(manager,'groups',lambda k:{'a':[1,2]})
     assert not manager.describe('documents')['ready']
     monkeypatch.setattr(manager,'groups',lambda k:{'a':[1,2],'b':[3,4]})
     assert manager.describe('symbols')['ready']
+
+
+def test_photo_split_keeps_source_together(monkeypatch,tmp_path):
+    monkeypatch.setattr(manager,'ROOT',tmp_path)
+    root=tmp_path/'data/training/symbols'
+    root.mkdir(parents=True)
+    source=root/'sources.csv'
+    rows='class,sample,split,sha256\nleft,a.png,train,a\nleft,b.png,validation,b\nleft,c.png,test,c\n'
+    source.write_text(rows,encoding='utf8')
+    data={'left':[root/'left'/name for name in ('a.png','b.png','c.png')]}
+    assert list(manager.photo_splits(data).values())==['train','validation','test']
+    source.write_text(rows.replace('test,c','test,a'),encoding='utf8')
+    with pytest.raises(ValueError):
+        manager.photo_splits(data)
 
 
 

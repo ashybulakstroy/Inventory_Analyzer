@@ -11,7 +11,7 @@ import torch
 
 from .archive import ARCHIVE, INDEX, collect, read_index, unique_files
 from .cnn import SimpleCNN, CNNTrainer
-from .control import partition
+from .control import partition, fingerprint
 from .dataset import list_images, load_image_array
 from .digits import ALPHABET
 from .train_digits import ROOT, dataset, fit
@@ -38,6 +38,26 @@ def groups(network):
     return result
 
 
+def photo_splits(data):
+    sources = read_index(ROOT/'data/training/symbols/sources.csv')
+    if not sources:
+        return {}
+    labels = {(r['class'],r['sample']):r for r in sources}
+    partitions, photos = {}, {}
+    for label,files in data.items():
+        for path in files:
+            row=labels.get((label,path.name))
+            if not row:
+                raise ValueError('Укажите источник нового фрагмента в symbols/sources.csv')
+            split=row['split']
+            if split not in ('train','validation','test') or photos.setdefault(row['sha256'],split)!=split:
+                raise ValueError('Проверьте распределение фотографий по выборкам')
+            partitions[path]=split
+        if {partitions[p] for p in files}!={'train','validation','test'}:
+            raise ValueError('Для каждого знака нужны фотографии во всех трёх выборках')
+    return partitions
+
+
 def describe(key):
     info = dict(id=key,title=NETWORKS[key])
     if key=='digits':
@@ -51,18 +71,55 @@ def describe(key):
         info.update(train=train,test=len(records)-train,counts=counts,
                     ready=0<train<len(records) and all(counts[str(i)] for i in range(10)))
     else:
-        counts = {name:len(files) for name,files in groups(key).items()}
+        data = groups(key)
+        counts = {name:len(files) for name,files in data.items()}
         test = sum(max(1,n//5)*(2 if n>=3 else 1) for n in counts.values())
+        if key=='symbols':
+            try:
+                splits=photo_splits(data)
+            except ValueError as exc:
+                info.update(counts=counts,train=sum(counts.values()),test=0,ready=False,problem=str(exc))
+                return info
+            if splits:
+                sizes=Counter(splits.values())
+                test=sizes['validation']+sizes['test']
+                info.update(photo_counts=sizes)
         info.update(counts=counts,train=sum(counts.values())-test,test=test,
                     ready=len(counts)>=2 and min(counts.values())>=2)
     return info
 
 
+def symbol_image(path):
+    """Preserve the aspect ratio of a real glyph, including its one-pixel margin."""
+    from PIL import Image,ImageOps
+    with Image.open(path) as source:
+        gray=ImageOps.autocontrast(source.convert('L'))
+        centered=ImageOps.pad(gray,(64,64),color=255)
+        return np.asarray(centered,dtype=np.float32)[None]/255.
+
+
 def classify(network,epochs,tag,report):
     data = groups(network)
-    train, validation, test = partition(
-        (load_image_array(path)[None],label)
-        for label,files in enumerate(data.values()) for path in files)
+    partitions = photo_splits(data) if network=='symbols' else {}
+    original_test=[]
+    if partitions:
+        splits = dict(train=[],validation=[],test=[])
+        seen=set()
+        for label,files in enumerate(data.values()):
+            for path in files:
+                image=symbol_image(path)
+                key=fingerprint(image)
+                if key in seen:
+                    raise ValueError('Повтор изображения в выборке знаков')
+                seen.add(key)
+                splits[partitions[path]].append((image,label))
+                if partitions[path]=='test':
+                    original_test.append(path)
+        train,validation,test=splits.values()
+    else:
+        train, validation, test = partition(
+            (load_image_array(path)[None],label)
+            for label,files in enumerate(data.values()) for path in files)
     def arrays(items):
         x,y = zip(*items)
         return np.stack(x), np.array(y)
@@ -73,7 +130,13 @@ def classify(network,epochs,tag,report):
     torch.manual_seed(25)
     trainer = CNNTrainer(SimpleCNN(num_classes=len(data)),epochs=epochs,device='cpu')
     trainer.fit(x,y,vx,vy,report=report)
-    correct = int((trainer.predict(tx)==ty).sum())
+    predictions = trainer.predict(tx)
+    correct = int((predictions==ty).sum())
+    metrics = {}
+    if network=='symbols':
+        metrics=dict(photo_split=bool(partitions),training=len(train),validation=len(validation),
+                     by_class={name:[int(((predictions==ty)&(ty==i)).sum()),int((ty==i).sum())]
+                               for i,name in enumerate(data)})
     model = f'{network}_{tag}.pt'
     models = ROOT/'data/training'/network/'models'
     models.mkdir(parents=True,exist_ok=True)
@@ -86,17 +149,22 @@ def classify(network,epochs,tag,report):
             baseline = SimpleCNN(num_classes=len(data))
             baseline.load_state_dict(old['weights'])
             with torch.no_grad():
-                previous = int((baseline.eval()(tx).argmax(1).numpy()==ty).sum())
+                old_input=tx
+                if original_test and not old.get('preserve_ratio'):
+                    old_input=np.stack([load_image_array(p)[None] for p in original_test])
+                previous = int((baseline.eval()(old_input).argmax(1).numpy()==ty).sum())
             if not best.exists():
                 torch.save(old,best)
             break
     saved = {'weights':trainer.model.state_dict(),'classes':list(data)}
+    if partitions:
+        saved['preserve_ratio']=True
     torch.save(saved,models/model)
     improved = previous is None or correct>previous
     if improved:
         torch.save(saved,best)
     return dict(model=model,correct=correct,total=len(ty),accuracy=correct/len(ty),
-                previous=previous, improved=improved,separate=separate,**trainer.control.stats())
+                previous=previous, improved=improved,separate=separate,**metrics,**trainer.control.stats())
 
 
 def versions():
@@ -176,7 +244,7 @@ def overview(history):
     return result
 
 
-def status():
+def status(network=None):
     with _guard:
         job = dict(_job)
         history = HISTORY.read_text(encoding='utf8').splitlines() if HISTORY.exists() else []
@@ -186,10 +254,11 @@ def status():
                       tiny=sum(r['tiny']==r['label'] for r in baseline),
                       documents=len({r['file'] for r in baseline}))
     runs = [json.loads(s) for s in reversed(history)]
+    recent = [r for r in runs if network is None or r.get('network')==network][:12]
     last_digits = next((r for r in runs if r.get('network')=='digits' and r.get('total') and r.get('model')),None)
     return dict(job=job,versions=versions(),networks=networks,experiment=experiment,
-                overview=overview(runs) if networks else None,history=runs[:12],
-                older_digits=last_digits if last_digits not in runs[:12] else None)
+                overview=overview(runs) if networks else None,history=recent,
+                older_digits=last_digits if network in (None,'digits') and last_digits not in recent else None)
 
 
 if __name__=='__main__':
