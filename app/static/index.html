@@ -128,7 +128,7 @@
 
 <main>
 
-<section data-page="/"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;width:100%"><h2 style="margin:0;flex:0 0 auto">Дашборд</h2><svg id="dashSpark" viewBox="0 0 800 36" width="100%" height="36" preserveAspectRatio="none" aria-hidden="true" style="display:block;flex:1 1 auto;min-width:0"></svg></div>
+<section data-page="/"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;width:100%"><div style="flex:0 0 145px"><h2 style="margin:0">Дашборд</h2><small id="sparkMetric" class="muted"></small></div><svg id="dashSpark" viewBox="0 0 800 36" width="100%" height="36" preserveAspectRatio="none" aria-hidden="true" style="display:block;flex:1 1 auto;min-width:0"></svg></div>
 
 <div id="dashSummary"></div>
 
@@ -1298,32 +1298,26 @@ function updateDashSpark(revs){
 
   svg.replaceChildren();
 
-  const arr=[...(revs||[])].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||((a.id||0)-(b.id||0))).map(r=>parseNum(r.result)||(parseNum(r.extra)||0)-(parseNum(r.shortage)||0));
-
-  const baseVals=arr.length?(arr.length===1?[arr[0],arr[0]]:arr):[0,0];
-
-  const periods=10,vals=[];
-  for(let c=0;c<periods;c++) vals.push(...baseVals);
-  vals.push(baseVals[0]); // Complete the last cycle before wrapping to the left.
-
-  const W=800,H=36,pad=4;
-
-  const max=Math.max(...vals,0), min=Math.min(...vals,0);
-
-  const range=max-min||1;
-
-  const pts=vals.map((v,i)=>({x:pad+(vals.length===1? (W-2*pad)/2 : (W-2*pad)*i/(vals.length-1)), y:H-pad-(v-min)/range*(H-2*pad), v}));
-
-  const d='M '+pts.map(p=>p.x+','+p.y).join(' L ');
-
-  const zeroY=H-pad-(0-min)/range*(H-2*pad);
-
+  const ordered=[...revs].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||((a.id||0)-(b.id||0)));
+  const W=800,H=36,pad=4,passMs=8800,periods=10;
+  const periodMs=passMs/periods;
+  const samples=Math.max(2,ordered.length),count=periods*samples;
+  const x=i=>pad+(W-2*pad)*i/count;
+  const series=[
+    ['Разница, ₸',r=>Number.isFinite(parseNum(r.result))?parseNum(r.result):(parseNum(r.extra)||0)-(parseNum(r.shortage)||0)],
+    ['Сумма товаров, ₸',r=>parseNum(r.goods_sum)||0],
+    ['Кол-во товаров',r=>parseNum(r.qty)||0]
+  ].map(([label,read])=>{
+    const values=ordered.length?ordered.map(read):[0];
+    const low=Math.min(0,...values),range=Math.max(0,...values)-low||1;
+    const y=v=>H-pad-(v-low)/range*(H-2*pad);
+    return {label,heights:Array.from({length:samples},(_,i)=>y(values[i%values.length])),zero:y(0)};
+  });
   const defs=svgNode('defs',{});
-
-  const cp=svgNode('clipPath',{id:'sparkNegClip'}); cp.append(svgNode('rect',{x:0,y:zeroY,width:W,height:H-zeroY})); defs.append(cp); svg.append(defs);
+  svg.append(defs);
 
   const span=W-2*pad;
-  // Repeat across the full viewport so the fading end wraps at the left edge.
+  // One fading period, wrapping around the edges of the strip.
   const fade=svgNode('linearGradient',{id:'sparkFade',gradientUnits:'userSpaceOnUse',
     x1:0,x2:span,y1:0,y2:0,spreadMethod:'repeat',gradientTransform:'translate('+pad+' 0)'});
   for(const [offset,opacity] of [[0,0],[1-1/periods,0],[1,1]]){
@@ -1333,28 +1327,47 @@ function updateDashSpark(revs){
   mask.append(svgNode('rect',{x:pad,y:0,width:span,height:H,fill:'url(#sparkFade)'}));
   defs.append(fade,mask);
   const lines=svgNode('g',{mask:'url(#sparkMask)'});
-  const trail=svgNode('path',{d,fill:'none',stroke:'#1f9d6e','stroke-width':2.6});
-  const redTrail=svgNode('path',{d,fill:'none',stroke:'#d64545','stroke-width':2.6,'clip-path':'url(#sparkNegClip)'});
-  lines.append(trail,redTrail);
   svg.append(lines);
+  // Each period owns its geometry and colour threshold until the mask fades it out.
+  function segment(cycle){
+    const metric=series[cycle%series.length];
+    const previous=series[(cycle+series.length-1)%series.length];
+    const heights=[previous.heights.at(-1),...metric.heights];
+    const offset=cycle%periods*samples;
+    const d='M '+heights.map((h,i)=>x(offset+i)+','+h).join(' L ');
+    const group=svgNode('g',{'data-cycle':cycle});
+    const clip=svgNode('clipPath',{id:'sparkNegClip'+cycle});
+    clip.append(svgNode('rect',{x:0,y:metric.zero,width:W,height:H-metric.zero}));
+    const attrs={d,fill:'none','stroke-width':2.6,'stroke-linejoin':'round'};
+    group.append(clip,svgNode('path',{...attrs,stroke:'#1f9d6e'}),
+      svgNode('path',{...attrs,stroke:'#d64545','clip-path':'url(#sparkNegClip'+cycle+')'}));
+    lines.append(group);
+    return {cycle,group,heights,offset,metric};
+  }
 
-  const dot=svgNode('circle',{cx:pts[0].x,cy:pts[0].y,r:3.2,stroke:'#fff','stroke-width':1});
-
+  const dot=svgNode('circle',{r:3.2,stroke:'#fff','stroke-width':1});
   svg.append(dot);
-
   if(window.__dashSparkAnim)cancelAnimationFrame(window.__dashSparkAnim);
-  const length=trail.getTotalLength();
-  // Use the first animation frame as the clock origin. Its timestamp can
-  // precede performance.now() during the initial layout.
-  let start;
+  let start,current;
   function step(now){
     if(!svg.isConnected || !svg.contains(dot))return;
     start??=now;
-    const pos=((now-start)%8800)/8800*length;
-    const point=trail.getPointAtLength(pos);
+    const elapsed=now-start;
+    const cycle=Math.floor(elapsed/periodMs);
+    if(current?.cycle!==cycle){
+      for(const group of [...lines.children]){
+        if(Number(group.dataset.cycle)!==cycle-1)group.remove();
+      }
+      if(cycle>0 && !lines.childElementCount)segment(cycle-1);
+      current=segment(cycle);
+      $('sparkMetric').textContent=current.metric.label;
+    }
+    const pos=elapsed%periodMs/periodMs*samples,i=Math.floor(pos);
+    const {heights:h,offset,metric}=current;
+    const point={x:x(offset+pos),y:h[i]+(h[i+1]-h[i])*(pos-i)};
     dot.setAttribute('cx',point.x);
     dot.setAttribute('cy',point.y);
-    dot.setAttribute('fill',point.y>zeroY?'#d64545':'#1f9d6e');
+    dot.setAttribute('fill',point.y>metric.zero?'#d64545':'#1f9d6e');
     fade.setAttribute('gradientTransform','translate('+point.x+' 0)');
     window.__dashSparkAnim=requestAnimationFrame(step);
   }
